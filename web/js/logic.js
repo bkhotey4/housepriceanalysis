@@ -576,7 +576,7 @@ export function marketMovers(book, names, cat = "all", top = 5, minScore = 0.5, 
     .filter(r => r.h && Math.abs(r.h.score) >= minScore && r.h.recent + r.h.prev >= minN);
   const up = rows.filter(r => r.h.score > 0).sort((a, b) => b.h.score - a.h.score).slice(0, top);
   const down = rows.filter(r => r.h.score < 0).sort((a, b) => a.h.score - b.h.score).slice(0, top);
-  return { up, down, checked: names.length };
+  return { up, down, checked: names.length, hits: rows.length };
 }
 
 // ---- 公設比與實坪單價：實坪＝主建物＋附屬建物＋陽台；實坪單價＝（總價 − 分開登錄的車位價）÷ 實坪

@@ -889,7 +889,7 @@ function moversSection() {
     return `<tr class="click" data-dist="${esc(r.name)}"><td>${esc(r.name)}</td><td><b class="${h.label === "升溫" ? "up" : "down"}">${h.label}</b></td><td>${esc(bits)}</td></tr>`;
   };
   return `<h3>📈 市場異動（${esc(L.CAT_LABEL[S.cat] || "")}）</h3><table class="list"><tbody>${[...m.up, ...m.down].map(row).join("")}</tbody></table>` +
-    `<p class="muted">比較近 3 個月和前 3 個月的中位單價、近半年和前半年的成交量；變化明顯、近一年至少 60 件的${unit}才列出（${m.checked} 個${unit}裡 ${m.up.length + m.down.length} 個），升溫、降溫各最多 5 個，點一列看那一${unit === "區" ? "區" : "個縣市"}。中位數會受當期成交的房子組成影響（例如某個新建案集中交屋），參考就好。</p>`;
+    `<p class="muted">比較近 3 個月和前 3 個月的中位單價、近半年和前半年的成交量；變化明顯、近一年至少 60 件的${unit}才列出（${m.checked} 個${unit}裡有 ${m.hits} 個${m.hits > m.up.length + m.down.length ? "，升溫、降溫各列幅度最大的 5 個" : ""}），點一列看那一${unit === "區" ? "區" : "個縣市"}。中位數會受當期成交的房子組成影響（例如某個新建案集中交屋），參考就好。</p>`;
 }
 function marketSection(name) {
   if (!D.txs) return "";
