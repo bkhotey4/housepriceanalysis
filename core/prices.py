@@ -190,7 +190,7 @@ def reduce_row(r, presale=False, keep_cancelled=False):
         unit = (total - pkp * 10000.0) / rest if rest > 0 and total > pkp * 10000.0 else total / area
     u = unit * PING_M2 / 10000.0
     tw = total / 10000.0
-    if u < 3 or u > 200 or tw < 50:
+    if u < 3 or u > 400 or tw < 50:          # 台北頂級住宅已有 200 萬/坪以上的真實成交
         return None
     built = r[C_BUILT].strip()
     built_year = int(built[:3]) + 1911 if len(built) == 7 and built.isdigit() and int(built[:3]) > 0 else None

@@ -1352,11 +1352,13 @@ function renderMenu() {
   $("#btn-menu").classList.remove("has-err");
 }
 function budgetCalc() {
-  const r = L.budgetFromIncome(parseFloat(S.settings.incomeMonthly), parseFloat(S.settings.cash));
+  const r = L.budgetFromIncome(parseFloat(S.settings.incomeMonthly), parseFloat(S.settings.cash), 20,
+    { priceCap: D.county ? L.youthPriceCap(D.county.code) : D.tw ? 0 : L.youthPriceCap("D") });
   if (!r) return `<p class="muted">填月收入（和可用現金）就能算出大約買得起多少。</p>`;
   return `<div class="summary">大約可以買到 <b>${L.fmtNum(r.price)} 萬</b>` +
     (r.byCash != null ? `<br>收入可負擔 ${L.fmtNum(r.byIncome)} 萬、現金夠付 ${L.fmtNum(r.byCash)} 萬的頭期款與稅費，${r.limit === "cash" ? "卡在現金" : "卡在收入"}` : `<br>（沒填現金：假設自備兩成）`) +
-    `<br>每月房貸控制在 ${L.fmtNum(r.safeMonthly)} 元（收入 1/3）以內</div>` +
+    `<br>每月房貸控制在 ${L.fmtNum(r.safeMonthly)} 元（收入 1/3）以內` +
+    (r.youthCapped ? `<br>（照收入算會超過這個縣市${youthLabel()}的房價上限；超過上限就不能申請${youthLabel()}，已改成「上限以內用${youthLabel()}」或「全部一般房貸」取比較高的）` : "") + `</div>` +
     `<div class="row"><button type="button" class="btn small primary" data-act="use-budget" data-budget="${r.price}">用 ${L.fmtNum(r.price)} 萬當預算，地圖標出買得起的區</button></div>` +
     `<p class="muted">貸款以${L.youthExpired() ? `一般房貸（${L.NORMAL_LOAN.rate}%、${L.NORMAL_LOAN.years} 年；${L.YOUTH_POLICY.name}原方案已在 ${L.YOUTH_POLICY.until} 截止，沒有算進去）`
       : `${youthLabel()}（${L.fmtNum(L.YOUTH_LOAN.cap)} 萬內）＋一般房貸`}試算，自備至少兩成，另留總價約 3% 的稅費雜支。銀行實際核貸要看信用與負債，這不是貸款建議。</p>`;
@@ -1801,6 +1803,8 @@ function bindUI() {
     if (act === "cmp-pick") { const sel = $("#cmp-dist"); if (sel) cmpPickAdd(sel.dataset.code, sel.value); return; }
     if (act === "watch-edit" && it) watchDialog(it);
     if (act === "watch-value" && it) {
+      const here = D.county ? D.county.code : D.tw ? "" : "D";
+      if ((it.code || "D") !== here) { toast("先進入這個物件所在的縣市，再按「估合理價」（各縣市都有「東區」，不能拿別的縣市的成交來估）。"); return; }
       const cat = TYPE_CAT[it.type] === "house" ? "house" : it.type === "預售屋" ? "presale" : "apt";
       S.settings.val = { dist: it.district, cat, ping: it.ping ?? "", age: it.age ?? "", addr: it.address || "", price: it.price ?? "" }; saveStore();
       if (it.district !== S.current && D.dmap[it.district]) selectDistrict(it.district);

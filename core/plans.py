@@ -83,8 +83,9 @@ def place(detail, unit_name, title, towns):
         return None, ""
     dist = ""
     m = re.search("－(.+?[區鄉鎮市])", loc or "")
-    if m and m.group(1) in towns.get(code, []):
-        dist = m.group(1)
+    byn = {norm(t): t for t in towns.get(code, [])}
+    if m and norm(m.group(1)) in byn:
+        dist = byn[norm(m.group(1))]
     else:
         dist = town_in(title, towns.get(code, []))
     return code, dist
@@ -94,11 +95,12 @@ def town_in(title, names):
     """名稱裡提到的鄉鎮市區：先找全名，再找去掉「區鄉鎮市」的簡稱（後面接路、街的不算，例如「中正路」不是中正區）。
     「東區」「北區」這種兩個字的太容易誤判，名稱裡不認。"""
     names = sorted((t for t in names if len(t) >= 3), key=len, reverse=True)
+    title = norm(title)                     # 「臺東市」「台東市」都認
     for t in names:
-        if t in title:
+        if norm(t) in title:
             return t
     for t in names:
-        if re.search(re.escape(t[:-1]) + "(?![路街巷道])", title):
+        if re.search(re.escape(norm(t)[:-1]) + "(?![路街巷道])", title):
             return t
     return ""
 

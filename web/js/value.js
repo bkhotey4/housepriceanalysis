@@ -82,7 +82,7 @@ export function tabValue() {
   const incomeVal = parseFloat(S.settings.incomeMonthly) || 0, down = +loanState().down || 20, gy = L.YOUTH_LOAN.grace;
   const countyCode = D.county ? D.county.code : (D.tw ? null : "D");
   const cliff = L.youthLoanCliff(targetPrice, down, incomeVal, { countyCode });
-  const budget = L.affordableBudget(incomeVal, down);
+  const budget = L.affordableBudget(incomeVal, down, { priceCap: countyCode ? L.youthPriceCap(countyCode) : 0 });
   if (cliff) {
     const incChips = [
       ["60000", "6萬 (單薪小資)"],

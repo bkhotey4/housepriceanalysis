@@ -58,6 +58,19 @@ class GiveUpTest(unittest.TestCase):
         with open(F.FAILS, encoding="utf-8") as f:
             self.assertEqual(json.load(f), {})
 
+    def test_web_spelling(self):
+        # OSM 寫「臺東市」、網站（實價登錄）寫「台東市」：檔名要用網站的寫法，網頁才找得到
+        with mock.patch.object(F, "_WEB", {"V": {"台東市": "台東市"}}):
+            self.assertTrue(F.out_path("V", "臺東市").endswith(os.path.join("V", "roads", "台東市.json")))
+            self.assertTrue(F.out_path("V", "卑南鄉").endswith("卑南鄉.json"))
+
+    def test_old_failures_expire(self):
+        F.save_fails({"金門縣烏坵鄉": ["2026-08-01", "2026-08-02", "2026-08-03"]})      # 很久以前偶爾忙線
+        self.run_day("2026-11-13")
+        self.assertFalse(os.path.exists(F.out_path("W", "烏坵鄉")))
+        with open(F.FAILS, encoding="utf-8") as f:
+            self.assertEqual(json.load(f), {"金門縣烏坵鄉": ["2026-11-13"]})
+
     def test_success_clears(self):
         fails = {"金門縣金城鎮": ["2026-11-10"]}
         F.save_fails(fails)

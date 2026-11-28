@@ -71,15 +71,17 @@ export function loanResult(median) {
   }
   return h + loanRuleNotes(st, price);
 }
+// 貸款成數：loan.json 存的是百分比（70 → 7 成）
+const ltvText = v => v % 10 === 0 ? `${v / 10} 成` : `${v}%`;
+const pct = ltvText;
 // 房價超過新青安上限、名下已有房子（央行信用管制）的提醒；數字來自 data/loan.json，沒有查證到就不顯示
 function loanRuleNotes(st, price) {
   let h = "";
-  const cap = L.youthPriceCap(D.county ? D.county.code : "D");
+  const cap = D.county ? L.youthPriceCap(D.county.code) : null;      // 全台首頁沒有特定縣市：不拿台南的上限來比
   if (st.youth && cap && price > cap)
     h += `<p class="note">總價 ${L.fmtNum(price)} 萬超過${youthLabel()}的房價上限（這個縣市 ${L.fmtNum(cap)} 萬），可能不能申請，請改用一般房貸試算。</p>`;
   const cr = L.LOAN_RULES.credit;
   if (cr) {
-    const pct = v => v % 10 === 0 ? `${v / 10} 成` : `${v}%`;
     h += `<p class="muted">名下已經有房子再買：央行選擇性信用管制規定第二戶最多貸 ${pct(cr.second_ltv)}${cr.second_grace === false ? "、沒有寬限期" : ""}` +
       `${cr.third_ltv != null ? `；第三戶以上最多 ${pct(cr.third_ltv)}` : ""}${cr.checked ? `（${esc(cr.checked)} 查證）` : ""}。${cr.note ? esc(cr.note) : ""}</p>`;
   }
@@ -96,14 +98,14 @@ export function loanSection(median) {
 
   let policyNotice = "";
   if (curPreset === "second") {
-    policyNotice = `<p class="note">已套用央行第 7 波選擇性信用管制「名下已有房屋（第 2 戶）」限制：最高貸款 ${secondLtv} 成（自備款 ${100 - secondLtv}%）、無寬限期。</p>`;
+    policyNotice = `<p class="note">已套用央行選擇性信用管制「名下已有房屋（第 2 戶）」限制：最高貸款 ${ltvText(secondLtv)}（自備款 ${100 - secondLtv}%）${cr && cr.second_grace === false ? "、無寬限期" : ""}。</p>`;
   } else if (curPreset === "third") {
-    policyNotice = `<p class="note">已套用央行信用管制「第 3 戶以上或高價住宅」限制：最高貸款 ${thirdLtv} 成（自備款 ${100 - thirdLtv}%）、無寬限期。</p>`;
+    policyNotice = `<p class="note">已套用央行信用管制「第 3 戶以上或高價住宅」限制：最高貸款 ${ltvText(thirdLtv)}（自備款 ${100 - thirdLtv}%）、無寬限期。</p>`;
   } else if (st.youth) {
     policyNotice = youthNote();
   }
 
-  return `<h3>房貸試算</h3><div class="row loan-presets">${preset("normal", "首購一般")}${preset("youth", youthLabel())}${preset("second", `第2戶(${secondLtv}成)`)}${preset("third", `第3戶(${thirdLtv}成)`)}</div>` + policyNotice +
+  return `<h3>房貸試算</h3><div class="row loan-presets">${preset("normal", "首購一般")}${preset("youth", youthLabel())}${preset("second", `第2戶(${ltvText(secondLtv)})`)}${preset("third", `第3戶(${ltvText(thirdLtv)})`)}</div>` + policyNotice +
     `<div class="loan">${num("price", "總價", 10, "萬", median ? String(Math.round(median)) : "")}${num("down", "自備款", 5, "%")}` +
     `${num("rate", "年利率", 0.05, "%")}${num("years", "年限", 5, "年")}${num("grace", "寬限期", 1, "年")}</div>` +
     `<div id="loan-out">${loanResult(median)}</div><p class="muted">本息平均攤還的估算，總價空白就用這一區的中位總價。${youthLabel()}：貸款上限 ${L.fmtNum(L.YOUTH_LOAN.cap)} 萬、最長 ${L.YOUTH_LOAN.years} 年、寬限期最長 ${L.YOUTH_LOAN.grace} 年，限名下無自有住宅者${L.YOUTH_POLICY.note ? `（${esc(L.YOUTH_POLICY.note)}）` : ""}；${youthStepText()}` +

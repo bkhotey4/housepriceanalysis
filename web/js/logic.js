@@ -880,7 +880,7 @@ export function youthSteps(rate = YOUTH_LOAN.rate) {
 // 這裡的數字只是預設值：實際用的是 data/loan.json（每週情資更新時查證），啟動時由 setLoanTerms 覆寫。
 export const YOUTH_LOAN = { rate: 1.775, years: 40, grace: 5, cap: 1000,
   steps: [{ from_year: 4, rate: 1.9 }, { from_year: 5, rate: 2.025 }, { from_year: 6, rate: 2.15 }, { from_year: 7, rate: 2.275 }] };
-// 政策期限：原方案 2023-08-01 ～ 2026-07-31（政府利息補貼也只到這天）。過了期限畫面會提醒「以原方案條件試算」，
+// 政策期限（until，實際值以 data/loan.json 為準，目前延長到 2029-07-31）。過了期限畫面會提醒「以原方案條件試算」，
 // 預算反推也不再把新青安算進去；續辦方案確認後改 data/loan.json 的 youth（含 until）即可。
 export const YOUTH_POLICY = { name: "新青安", until: "2029-07-31", checked: "2026-11-02", source: "財政部、內政部國土管理署公告", note: "" };
 // 用台灣當地日期（toISOString 是 UTC，半夜到早上 8 點會差一天）
@@ -962,8 +962,8 @@ export function estimate(txs, q) {
     pool = [];
     for (const x of txs) {
       if (x.dist !== q.dist || !inCat(x, q.cat) || !(x.u > 0)) continue;
-      const ago = now - ymIndex(x.ym);
-      if (ago < 0 || ago >= months) continue;
+      const ago = Math.max(0, now - ymIndex(x.ym));       // 比行情表最後一個月還新的成交（前期檔）也算，當成最新的
+      if (ago >= months) continue;
       if (q.ping && x.ping && Math.abs(Math.log(x.ping / q.ping)) > Math.log(1 + pTol)) continue;
       const age = x.built ? Math.max(0, +x.date.slice(0, 4) - x.built) : null;
       if (q.age != null && !q.presale && age != null && Math.abs(age - q.age) > aTol) continue;
@@ -1171,14 +1171,14 @@ export function youthLoanCliff(priceWan, downPct = 20, incomeMonthly = 0, opt = 
 
 // 用收入和手上現金反推可負擔總價：月付不超過收入 1/3（貸款以新青安＋一般房貸計），自備款不少於總價 downPct%；
 // 另外要留交屋稅費雜支（約總價 3%）。回傳兩個限制取比較小的那個。
-export function budgetFromIncome(incomeMonthly, cashWan, downPct = 20) {
-  const a = affordableBudget(incomeMonthly, downPct);
+export function budgetFromIncome(incomeMonthly, cashWan, downPct = 20, opt = {}) {
+  const a = affordableBudget(incomeMonthly, downPct, opt);
   if (!a) return null;
   const cash = +cashWan > 0 ? +cashWan : null;
   const byCash = cash ? Math.floor(cash / (downPct / 100 + 0.03)) : null;
   const byIncome = Math.round(a.maxLoanWan + (cash ? Math.max(0, cash - (a.maxLoanWan + cash) * 0.03) : a.downWan));
   const price = byCash != null ? Math.min(byCash, byIncome) : a.maxPriceWan;
-  return { price, byCash, byIncome: byCash != null ? byIncome : a.maxPriceWan, limit: byCash != null && byCash < byIncome ? "cash" : "income", safeMonthly: a.safeMonthly };
+  return { price, byCash, byIncome: byCash != null ? byIncome : a.maxPriceWan, limit: byCash != null && byCash < byIncome ? "cash" : "income", safeMonthly: a.safeMonthly, youthCapped: a.youthCapped };
 }
 export function affordableBudget(incomeMonthly, downPct = 20, opt = {}) {
   if (!(incomeMonthly > 0)) return null;
@@ -1199,9 +1199,18 @@ export function affordableBudget(incomeMonthly, downPct = 20, opt = {}) {
     const extraLoanWan = remMonthly / nFactor / 10000;
     maxLoanWan = youthCap + extraLoanWan;
   }
-  const maxPriceWan = Math.round(maxLoanWan / (1 - downPct / 100));
+  let maxPriceWan = Math.round(maxLoanWan / (1 - downPct / 100)), youthCapped = false;
+  // 新青安有房價上限（各縣市不同，opt.priceCap）：算出來的總價超過上限就不能用新青安，
+  // 改成「上限以內用新青安」和「完全不用新青安」兩種取比較高的
+  if (opt.priceCap > 0 && youthCap > 0 && maxPriceWan > opt.priceCap) {
+    const noYouth = affordableBudget(incomeMonthly, downPct, { ...opt, youthCap: 0, priceCap: 0 });
+    youthCapped = true;
+    if (noYouth.maxPriceWan >= opt.priceCap) return { ...noYouth, youthCapped };
+    maxPriceWan = opt.priceCap;
+    maxLoanWan = maxPriceWan * (1 - downPct / 100);
+  }
   const downWan = Math.round(maxPriceWan * downPct / 100);
-  return { maxPriceWan, downWan, maxLoanWan: Math.round(maxLoanWan), safeMonthly: Math.round(safeMonthly) };
+  return { maxPriceWan, downWan, maxLoanWan: Math.round(maxLoanWan), safeMonthly: Math.round(safeMonthly), youthCapped };
 }
 
 // ------------------------------------------------------------------ 雙區 PK 擂台
@@ -1265,17 +1274,20 @@ export function duelCompare(a, b, cat = "all") {
   });
 
   const comparable = rounds.filter(r => r.win).length;
+  // 結論照實際贏的項目寫（以前左邊贏一律寫「性價比」、右邊贏一律寫「動能」，跟贏了什麼無關）；同名區（兩個「東區」）用 label 分開
+  const nmA = a.label || a.name, nmB = b.label || b.name;
+  const wonBy = side => rounds.filter(r => r.win === side).map(r => r.label).join("、");
   let verdict = "";
   if (scoreA > scoreB) {
-    verdict = `${a.name} 在多項指標中以 ${scoreA}:${scoreB} 勝出，性價比與總體負擔具優勢！`;
+    verdict = `${nmA} 以 ${scoreA}:${scoreB} 勝出，贏在${wonBy("A")}。`;
   } else if (scoreB > scoreA) {
-    verdict = `${b.name} 在多項指標中以 ${scoreB}:${scoreA} 勝出，動能與綜合潛力較佳！`;
+    verdict = `${nmB} 以 ${scoreB}:${scoreA} 勝出，贏在${wonBy("B")}。`;
   } else {
     verdict = `兩區各擅勝場（${scoreA}:${scoreB} 平手），可依自住剛需或投資目標評估。`;
   }
 
   if (comparable < rounds.length) verdict += `（${rounds.length} 項裡有 ${comparable} 項分得出高下，其餘資料不足或相同）`;
-  return { rounds, scoreA, scoreB, verdict, nameA: a.name, nameB: b.name };
+  return { rounds, scoreA, scoreB, verdict, nameA: nmA, nameB: nmB };
 }
 
 // ------------------------------------------------------------------ 即時搜尋與自動補全（Google Maps 風格）
@@ -1874,8 +1886,12 @@ export function sellHouse(o) {
   if (!(sell > 0)) return null;
   const agent = sell * (n(o.agent) ?? 4) / 100, fees = n(o.fees) ?? 1.5, loan = n(o.loan) ?? 0, landTax = n(o.landTax) ?? 0;
   const bought = boughtYear(o), old = bought != null && bought < 2016;
-  // 只填了買進年份、沒填持有年數：用今年減買進年份（稅率看持有期間，寧可算到；精確到月請填持有年數）
-  const years = n(o.years) ?? (bought != null ? Math.max(0, new Date().getFullYear() - bought) : null);
+  // 只填了買進年份、沒填持有年數：實際持有介於「今年－買進年份」的前一年到當年之間，取中間（今年－買進年份－0.5），
+  // 剛好跨稅率分界（2／5／10 年、自住 6 年）時寧可算較高的稅；精確到月請填持有年數
+  const diff = bought != null ? new Date().getFullYear() - bought : null;
+  const guessed = n(o.years) == null && diff != null;
+  const years = n(o.years) ?? (diff != null ? Math.max(0, diff - 0.5) : null);
+  const yearsText = guessed ? `約 ${Math.max(0, diff - 1)}～${diff} 年（只填了買進年份；精確到月請填持有年數）` : `${years} 年`;
   let tax = 0, gain = null, taxable = null, rate = null, rule;
   if (old) {
     const hv = n(o.oldHouseVal) ?? sell * 0.1, hvGuess = n(o.oldHouseVal) == null;
@@ -1894,7 +1910,7 @@ export function sellHouse(o) {
       rule = "房地合一 2.0 自住優惠：設籍滿 6 年，400 萬以下免稅，超過部分 10%";
     } else {
       rate = hrTaxRate(years, false); tax = taxable * rate / 100;
-      rule = `房地合一 2.0：持有 ${years} 年，稅率 ${rate}%`;
+      rule = `房地合一 2.0：持有 ${yearsText}，稅率 ${rate}%`;
     }
   } else {
     rule = "要填買進價格與持有年數才能算房地合一稅";

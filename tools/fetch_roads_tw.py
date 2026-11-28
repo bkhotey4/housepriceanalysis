@@ -18,15 +18,23 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 from core import roads  # noqa: E402
-from core.taiwan import COUNTIES, load_towns  # noqa: E402
+from core.taiwan import COUNTIES, load_towns, web_name, web_names  # noqa: E402
 
 OUT = os.path.join(ROOT, "web", "data", "tw")
 FAILS = os.path.join(ROOT, "data", "tw", "roads_fail.json")    # 各區抓不到的日子（存回專案，跨次累計）
-GIVE_UP_DAYS = 4        # 4 個不同的日子都抓不到（例如烏坵：OpenStreetMap 上幾乎沒有道路），就存成空的，一年後再試
+GIVE_UP_DAYS = 4        # 最近 GIVE_UP_WINDOW 天內有 4 個不同的日子都抓不到（例如烏坵：OpenStreetMap 上幾乎沒有道路），就存成空的，一年後再試
+GIVE_UP_WINDOW = 40     # 排程約 10 天一次：4 次都失敗大約要 30 天；更早的失敗（偶爾忙線）不算
+
+
+_WEB = None
 
 
 def out_path(code, town):
-    return os.path.join(OUT, code, "roads", "%s.json" % town)
+    """檔名用網站的寫法（實價登錄寫「台東市」、OSM 寫「臺東市」），網頁才找得到這一區的道路檔"""
+    global _WEB
+    if _WEB is None:
+        _WEB = web_names()
+    return os.path.join(OUT, code, "roads", "%s.json" % web_name(code, town, _WEB))
 
 
 def stale_towns(only, towns):
@@ -92,7 +100,8 @@ def write_town(code, town, data):
 def give_up(fails, c, town, today):
     """記一次失敗；累計到 GIVE_UP_DAYS 個不同日子就存空檔（網頁就不會每次叫瀏覽器自己去查、等一分多鐘再失敗）"""
     key = c["short"] + town
-    days = fails.setdefault(key, [])
+    since = (datetime.date.fromisoformat(today) - datetime.timedelta(days=GIVE_UP_WINDOW)).isoformat()
+    days = fails[key] = [d for d in fails.get(key, []) if d > since]
     if today not in days:
         days.append(today)
     if len(days) < GIVE_UP_DAYS:

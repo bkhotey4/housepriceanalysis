@@ -155,6 +155,8 @@ def _ask(district, ql, base, method, timeout, insecure):
         raw = json.loads(body.decode("utf-8"))
         if not isinstance(raw.get("elements"), list):
             raise ValueError
+        if "error" in str(raw.get("remark") or "").lower():     # 逾時／記憶體不足時會回「一部分」資料加上 remark，不能當成完整的
+            raise plvr.DownloadError("伺服器只回了一部分資料：%s" % str(raw["remark"])[:150])
     except (ValueError, AttributeError):                # 忙線時會回一頁 HTML 錯誤訊息
         hint = re.sub(r"<[^>]+>|\s+", " ", body[:600].decode("utf-8", "replace")).strip()
         raise ValueError("伺服器回的不是資料（多半是忙線的錯誤頁）：%s" % hint[:200])

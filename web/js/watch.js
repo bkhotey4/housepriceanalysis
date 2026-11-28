@@ -212,10 +212,16 @@ async function updateSweets(items) {
 }
 
 export function watchDialog(item) {
-  const dlg = document.createElement("dialog"), v = item || {};
+  const here = D.county ? D.county.code : D.tw ? "" : "D";
+  if (!item && !here) { toast("先選一個縣市，再新增物件（才知道物件在哪個縣市）。"); return; }
+  // 物件屬於別的縣市：選單只放它原本的行政區，避免存檔時被換成這個縣市的第一個區
+  const v = item || {}, foreign = !!item && (item.code || "D") !== here;
+  const names = foreign ? [v.district] : D.districts.map(d => d.name);
+  if (item && v.district && !names.includes(v.district)) names.unshift(v.district);
+  const dlg = document.createElement("dialog");
   dlg.innerHTML = `<form method="dialog"><h2 style="margin-top:0">${item ? "編輯物件" : "新增物件"}</h2><div class="grid">
     <label>名稱</label><input name="name" required value="${esc(v.name || "")}" placeholder="例：善化透天 A">
-    <label>行政區</label><select name="district">${D.districts.map(d => `<option${d.name === (v.district || S.current) ? " selected" : ""}>${esc(d.name)}</option>`).join("")}</select>
+    <label>行政區</label><select name="district"${foreign ? " disabled" : ""}>${names.map(n => `<option${n === (v.district || S.current) ? " selected" : ""}>${esc(n)}</option>`).join("")}</select>
     <label>地址</label><input name="address" value="${esc(v.address || "")}" placeholder="可只填路名">
     <label>類型</label><select name="type">${WATCH_TYPES.map(t => `<option${t === v.type ? " selected" : ""}>${t}</option>`).join("")}</select>
     <label>總價（萬）</label><input name="price" inputmode="decimal" value="${v.price ?? ""}">
@@ -228,10 +234,10 @@ export function watchDialog(item) {
   dlg.addEventListener("close", () => {
     if (dlg.returnValue === "ok") {
       const f = new FormData(dlg.querySelector("form")), num = k => { const n = parseFloat(String(f.get(k)).replace(/,/g, "")); return isFinite(n) && n > 0 ? n : null; };
-      const data = { name: String(f.get("name")).trim() || "未命名", district: f.get("district"), address: String(f.get("address")).trim(), type: f.get("type"),
+      const data = { name: String(f.get("name")).trim() || "未命名", district: foreign ? v.district : f.get("district"), address: String(f.get("address")).trim(), type: f.get("type"),
                      price: num("price"), ping: num("ping"), age: (() => { const a = parseFloat(f.get("age")); return isFinite(a) && a >= 0 ? a : null; })(), url: String(f.get("url")).trim(), note: String(f.get("note")).trim() };
       if (item) Object.assign(item, data);
-      else { const it = { id: "w" + Date.now(), lat: null, lng: null, code: D.county ? D.county.code : "D", ...data }; S.watch.push(it); S.watchSel = it.id; }
+      else { const it = { id: "w" + Date.now(), lat: null, lng: null, code: here, ...data }; S.watch.push(it); S.watchSel = it.id; }
       saveStore(); refreshPins(); renderPanel();
     }
     dlg.remove();

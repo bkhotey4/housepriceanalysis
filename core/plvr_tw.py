@@ -134,7 +134,7 @@ def update(progress=None, seasons_wanted=SEASONS, insecure=False, today=None):
     today = today or datetime.date.today()
     os.makedirs(CACHE, exist_ok=True)
     found = []
-    for roc, q in plvr.season_candidates(today):
+    for roc, q in plvr.season_candidates(today, seasons_wanted + 2):    # 第一個是本季（一定還沒釋出），中間也可能缺一季
         name = plvr.season_name(roc, q)
         if is_done("season_" + name) or _season(name, progress, insecure) or _old_done("season_" + name):
             found.append((roc, q))         # 這次下載失敗但舊版資料還在，也照樣用（不會因為一次忙線就刪掉舊季檔）

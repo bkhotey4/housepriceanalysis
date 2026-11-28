@@ -204,11 +204,13 @@ def main():
             pop = collect(today)
             if not pop["counties"]:
                 raise RuntimeError("API 沒有回傳任何資料")
+            if not pop.get("month"):
+                raise RuntimeError("最近幾個月的年齡結構都抓不到")
             os.makedirs(os.path.dirname(OUT), exist_ok=True)
             with open(OUT, "w", encoding="utf-8") as f:
                 json.dump(pop, f, ensure_ascii=False, separators=(",", ":"))
         except Exception as e:                  # API 掛掉、格式變了：沿用上一次的資料，網頁檔照樣產生
-            print("人口資料更新失敗：%s%s" % (e, "，沿用上一次的資料" if old else ""))
+            print("[提醒] 人口資料更新失敗：%s%s" % (e, "，沿用上一次的資料" if old else ""))
             pop = old
     else:
         print("人口資料 %s 更新過，這次不重抓" % old["built"])

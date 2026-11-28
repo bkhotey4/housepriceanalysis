@@ -74,6 +74,29 @@ def strip_county(addr):
     return split_county(addr)[1]
 
 
+def web_names():
+    """{代碼: {norm(名稱): 網站用的寫法}}：網站（index.json）的行政區名稱以實價登錄的寫法為準（「台東市」「霧臺鄉」），
+    OSM／內政部清單的寫法（「臺東市」）不一定一樣。各資料檔用網站寫法當 key，網頁才對得起來；還沒有 index.json 時回傳 {}。"""
+    path = os.path.join(os.path.dirname(TOWNS_PATH), "..", "..", "web", "data", "tw", "index.json")
+    try:
+        with open(path, encoding="utf-8") as f:
+            return {c["code"]: {norm(n): n for n in c.get("town_names", [])} for c in json.load(f).get("counties", [])}
+    except (OSError, ValueError, KeyError, TypeError):
+        return {}
+
+
+def web_name(code, name, names=None):
+    """單一行政區轉成網站用的寫法；對不上就原樣回傳"""
+    names = web_names() if names is None else names
+    return names.get(code, {}).get(norm(name), name)
+
+
+def load_web_towns():
+    """{代碼: [網站寫法的行政區名稱, ...]}（給稅籍、採購公告這些用名稱比對的資料）"""
+    names = web_names()
+    return {c: [web_name(c, t["name"], names) for t in v] for c, v in load_towns().items()}
+
+
 def load_towns():
     """{代碼: [{"name", "lat", "lng"}, ...]}；還沒產生過就回傳 {}。"""
     try:

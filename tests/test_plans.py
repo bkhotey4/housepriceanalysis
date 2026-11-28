@@ -34,6 +34,11 @@ def tender(budget=None, award=None, loc="", winner=""):
 
 
 class PlansTest(unittest.TestCase):
+    def test_town_spelling(self):
+        # 標案寫「臺東市」、網站寫「台東市」（實價登錄的寫法）：要對得起來，回傳網站的寫法
+        self.assertEqual(plans.town_in("臺東市立體停車場新建工程", ["台東市", "卑南鄉"]), "台東市")
+        self.assertEqual(plans.place({"其他:履約地點（含地區）": "臺東縣－臺東市"}, "臺東縣政府", "x", {"V": ["台東市"]}), ("V", "台東市"))
+
     def test_candidate(self):
         self.assertTrue(plans.candidate(rec("國道1號新營交流道新增太子路匝道可行性評估")))
         self.assertTrue(plans.candidate(rec("臺南市永康區西灣立體停車場（統包）新建工程")))

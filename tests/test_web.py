@@ -488,6 +488,23 @@ class WebAppTest(unittest.TestCase):
         self.assertEqual(r["rate"], 35)                     # 持有 3 年：35%（以前沒填持有年數就算 0 元）
         self.assertFalse(pg.evaluate("__app.L.youthExpired(new Date('2026-11-04T00:00:00'))"))
 
+    def test_audit_fixes(self):
+        """2026-11-28 檢查修正：只填買進年份時持有年數取保守值、預算不超過新青安房價上限、雙區結論照實際贏的項目寫。"""
+        pg = self.open(phone=True)
+        r = pg.evaluate("""() => { const L = __app.L, y = new Date().getFullYear();
+            const s6 = L.sellHouse({ sell: 1800, buy: 1200, bought: y - 6, self: true });     // 實際持有 5～6 年：不能直接當滿 6 年
+            const free = L.affordableBudget(200000, 20), capped = L.affordableBudget(200000, 20, { priceCap: 2000 });
+            const poor = L.affordableBudget(60000, 20, { priceCap: 2000 });
+            return { rate6: s6.rate, rule6: s6.rule, free: free.maxPriceWan, capped: capped.maxPriceWan, flag: capped.youthCapped,
+                     poor: poor.maxPriceWan, poorFree: L.affordableBudget(60000, 20).maxPriceWan }; }""")
+        self.assertEqual(r["rate6"], 20)
+        self.assertIn("約 5～6 年", r["rule6"])
+        self.assertGreater(r["free"], 2000)
+        self.assertTrue(r["flag"])
+        self.assertGreaterEqual(r["capped"], 2000)          # 上限內用新青安和全部一般房貸取高的
+        self.assertLess(r["capped"], r["free"])
+        self.assertEqual(r["poor"], r["poorFree"])          # 沒超過上限：不受影響
+
     def test_youth_steps(self):
         """新青安利率調升：沒有調升表時和一般本息攤還完全一樣；有調升表時月付、總利息變高，預算反推變少。"""
         pg = self.open(phone=True)

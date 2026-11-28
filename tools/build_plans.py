@@ -27,7 +27,7 @@ MAX_DAYS = 90           # 一次最多補幾天（太久沒跑時分好幾次補
 KEEP_DAYS = 3 * 365      # 三年前最後一次公告的案子就不留了
 PAUSE = 2.0              # 每次請求間隔（秒）：鏡像對訪客有頻率限制（HTTP 429）
 MAX_DETAILS = 250        # 一次最多查幾案細節（其餘留到下次）
-RETRY_DAYS = 14          # 抓不到的平日（國定假日也會）兩週內每次再試
+RETRY_DAYS = 45          # 抓不到的平日（國定假日也會）45 天內每次再試（排程約 10 天一次，至少能再試 4 次）
 
 
 class RateLimited(Exception):
@@ -82,11 +82,12 @@ def run(state, today, towns, days=None, sleep=time.sleep):
     old = (today - datetime.timedelta(days=60)).strftime("%Y%m%d")
     missing, ok = [], 0
     cands = [r for r in state.get("pending", []) if str(r.get("date")) >= old and plans.candidate(r)]
-    through = state.get("through")
+    through, last_ok = state.get("through"), state.get("last_ok")
     for ds in todo:
         try:
             recs = get_json("listbydate", sleep=sleep, date=ds).get("records", [])
             ok += 1
+            last_ok = max(last_ok or ds, ds)
         except Exception as e:
             print("  %s 的公告清單抓不到：%s" % (ds, e))
             missing.append(ds)
@@ -123,13 +124,15 @@ def run(state, today, towns, days=None, sleep=time.sleep):
     cutoff = (today - datetime.timedelta(days=KEEP_DAYS)).strftime("%Y%m%d")
     # 篩選條件改過時，已經收的也照新條件重篩（例如後來才排除的燈節、碳足跡盤查）
     items = [it for it in plans.merge(state.get("items", []), new) if it["last"] >= cutoff and not plans.EXCLUDE.search(it["title"])]
-    st = {"through": through, "missing": sorted(set(missing)), "pending": pending[-300:], "items": items}
+    st = {"through": through, "last_ok": last_ok, "missing": sorted(set(missing)), "pending": pending[-300:], "items": items}
     return st, {"days": len(todo), "ok": ok, "missing": missing, "cands": len(seen), "new": len(new), "pending": len(pending)}
 
 
 def write_web(state, today):
-    by = {}
+    by, names = {}, taiwan.web_names()
     for it in state["items"]:
+        if it.get("district"):              # 舊紀錄可能是「臺東市」：網頁用的是「台東市」
+            it["district"] = taiwan.web_name(it["county"], it["district"], names)
         by.setdefault(it["county"], []).append(it)
     for c in taiwan.COUNTIES:
         out = {"built": today.isoformat(), "through": state.get("through"), "source": "政府電子採購網公告（開放資料鏡像 pcc-api.openfun.app）",
@@ -146,7 +149,7 @@ def main(argv=None):
     ap.add_argument("--days", type=int, default=None)
     a = ap.parse_args(argv)
     today = datetime.date.today()
-    towns = {c: [t["name"] for t in v] for c, v in taiwan.load_towns().items()}
+    towns = taiwan.load_web_towns()          # 用網站的寫法（「台東市」不是「臺東市」），網頁篩選行政區才對得起來
     state = load_state()
     state, s = run(state, today, towns, a.days)
     os.makedirs(os.path.dirname(STATE), exist_ok=True)
@@ -158,8 +161,9 @@ def main(argv=None):
         "、".join("%s %d" % (c["short"], len(by[c["code"]])) for c in taiwan.COUNTIES if by.get(c["code"]))))
     if s["days"] >= 3 and not s["ok"]:
         print("[提醒] 採購公告清單 %d 天全部抓不到（pcc-api.openfun.app 可能停了或改版）" % s["days"])
-    if state.get("through"):
-        lag = (today - datetime.datetime.strptime(state["through"], "%Y%m%d").date()).days
+    seen_ok = state.get("last_ok") or state.get("through")     # 「看過」不等於「抓到」：用最後真的抓到的那天
+    if seen_ok:
+        lag = (today - datetime.datetime.strptime(seen_ok, "%Y%m%d").date()).days
         if lag > 20:
             print("[提醒] 採購公告已經 %d 天沒有接著抓到（pcc-api.openfun.app 可能停了或改版）" % lag)
     return 0

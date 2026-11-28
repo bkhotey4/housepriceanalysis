@@ -63,7 +63,7 @@ def main():
     if z is None:
         print("[提醒] 稅籍登記資料抓不到，也沒有上次的檔案，網站這次不會有各區生活機能統計")
         return 0
-    towns = {c: [t["name"] for t in v] for c, v in taiwan.load_towns().items()}
+    towns = taiwan.load_web_towns()          # 用網站的寫法（「台東市」不是「臺東市」），網頁查得到
     roads = {}
     counts, as_of, miss = shops.parse_zip(z, towns, roads)
     meta = {"source": SOURCE, "url": shops.URL, "built": today.isoformat(), "as_of": as_of or fetched,
