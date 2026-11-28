@@ -77,6 +77,11 @@ def main():
         write(os.path.join(WEB_TW, c["code"], "shops.json"), dict(meta, data=data, total=total, roads=roads.get(c["code"], {})))
         nation[c["short"]] = total
         print("%s：%d 區，餐飲 %d 家、便利商店 %d 家" % (c["short"], len(data), sum(total[:3]), total[6]))
+    # 財政部改了行業代號（現在是第 9 次修訂）時，對不上的那一類會整個變 0：全國 0 家就提醒
+    nat_total = [sum(v[i] for v in nation.values()) for i in range(len(shops.CATS))]
+    for (k, label, _), n in zip(shops.CATS, nat_total):
+        if nation and n == 0:
+            print("[提醒] 稅籍登記「%s」全國 0 家：行業代號可能改版了（core/shops.py 的 CATS）" % label)
     write(os.path.join(WEB_TW, "shops.json"), dict(meta, data=nation, total=[sum(v[i] for v in nation.values()) for i in range(len(shops.CATS))]))
     print("稅籍登記（%s）：%d 縣市，%d 筆地址對不上行政區" % (meta["as_of"], len(nation), miss))
     if len(nation) < 20:

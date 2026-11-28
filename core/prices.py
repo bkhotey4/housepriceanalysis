@@ -561,6 +561,12 @@ def monthly_payment(loan_wan, annual_rate_pct, years):
 
 # ------------------------------------------------------------------ 交屋前要準備的現金（與網頁版 logic.purchaseCosts 相同）
 COST_RATIO = {"house": 0.10, "land": 0.25}     # 沒填時粗估：房屋評定現值≈總價 10%、土地公告現值≈總價 25%
+try:                                            # 和網頁版一樣以 data/loan.json（每週情資查證）為準
+    with open(os.path.join(DATA_DIR, "loan.json"), encoding="utf-8") as _f:
+        _cr = (json.load(_f).get("tax") or {}).get("cost_ratio") or {}
+    COST_RATIO.update({k: float(v) for k, v in _cr.items() if k in COST_RATIO and 0 < float(v) < 1})
+except (OSError, ValueError, TypeError, AttributeError):
+    pass
 
 
 def purchase_costs(price_wan, down_pct, house_val=None, land_val=None, agent_pct=2.0, reno=0.0,

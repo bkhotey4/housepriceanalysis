@@ -5,6 +5,8 @@
 #   web/data/status.json（網站讀取，顯示資料更新狀態）、logs/ci/latest.md（存回專案，git pull 就能在本機看到），
 #   有步驟失敗時在 GitHub 開一張 Issue（自動回報）。
 set -u
+# GitHub Actions 的機器是 UTC：統一用台灣時間（index.json 的建置時間、「今天」的日期、版本號），台灣早上 8 點前才不會差一天
+export TZ=Asia/Taipei
 EVENT="${1:-push}"
 mkdir -p logs/ci/raw
 : > logs/ci/steps.tsv
