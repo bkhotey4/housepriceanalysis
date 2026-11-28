@@ -504,6 +504,15 @@ class WebAppTest(unittest.TestCase):
         self.assertGreaterEqual(r["capped"], 2000)          # 上限內用新青安和全部一般房貸取高的
         self.assertLess(r["capped"], r["free"])
         self.assertEqual(r["poor"], r["poorFree"])          # 沒超過上限：不受影響
+        # 市場異動：門檻比各區概況的「升溫／降溫」嚴，件數少的區不列
+        m = pg.evaluate("""() => { const L = __app.L, mk = (score, n) => ({ score, recent: n, prev: n, label: score > 0 ? "升溫" : "降溫" });
+            const fake = { a: mk(0.9, 50), b: mk(0.4, 50), c: mk(-0.7, 40), d: mk(0.95, 10), e: mk(0.6, 40) };
+            const r = L.marketMovers(null, Object.keys(fake), "all", 5, 0.5, 60, (b, n) => fake[n]);
+            const real = L.marketMovers(__app.D.book, __app.D.districts.map(d => d.name));
+            return { up: r.up.map(x => x.name), down: r.down.map(x => x.name), ok: Array.isArray(real.up) && real.checked === __app.D.districts.length }; }""")
+        self.assertEqual(m["up"], ["a", "e"])               # b 幅度不夠、d 件數太少
+        self.assertEqual(m["down"], ["c"])
+        self.assertTrue(m["ok"])
 
     def test_youth_steps(self):
         """新青安利率調升：沒有調升表時和一般本息攤還完全一樣；有調升表時月付、總利息變高，預算反推變少。"""

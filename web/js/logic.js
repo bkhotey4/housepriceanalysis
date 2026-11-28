@@ -569,6 +569,16 @@ export function marketHeat(book, name, cat = "all") {
   return { score, label, price, vol, recent, prev };
 }
 
+// 縣市（或全台）總覽的「市場異動」：只列變化明顯（熱度分數絕對值 ≥ minScore）、件數也夠（近一年 ≥ minN 件）的區，
+// 升溫、降溫各取幅度最大的幾個；「升溫／降溫」的門檻（0.35）比較寬，用在各區概況，這裡太寬會一次列出半個縣市
+export function marketMovers(book, names, cat = "all", top = 5, minScore = 0.5, minN = 60, heat = marketHeat) {
+  const rows = names.map(name => ({ name, h: heat(book, name, cat) }))
+    .filter(r => r.h && Math.abs(r.h.score) >= minScore && r.h.recent + r.h.prev >= minN);
+  const up = rows.filter(r => r.h.score > 0).sort((a, b) => b.h.score - a.h.score).slice(0, top);
+  const down = rows.filter(r => r.h.score < 0).sort((a, b) => a.h.score - b.h.score).slice(0, top);
+  return { up, down, checked: names.length };
+}
+
 // ---- 公設比與實坪單價：實坪＝主建物＋附屬建物＋陽台；實坪單價＝（總價 − 分開登錄的車位價）÷ 實坪
 // 有車位但車位價沒有分開登錄時，算不出房子本身的價格，回傳 null
 export function realUnit(x) {

@@ -876,6 +876,21 @@ function heatText(h) {
     h.vol != null ? `成交量近半年${h.vol >= 0 ? "增" : "減"} ${Math.abs(h.vol).toFixed(0)}%（${h.prev}→${h.recent} 件）` : ""].filter(Boolean);
   return `市場熱度：<b class="${h.label === "升溫" ? "up" : h.label === "降溫" ? "down" : ""}">${h.label}</b>（${bits.join("、")}）`;
 }
+// 縣市總覽：哪幾區正在升溫、降溫（價格近 3 個月＋成交量近半年，和各區概況的「市場熱度」同一套算法）
+function moversSection() {
+  const names = (D.districts || []).map(d => d.name);
+  if (names.length < 2) return "";
+  const m = L.marketMovers(D.book, names, S.cat);
+  if (!m.up.length && !m.down.length) return "";
+  const unit = isNation() ? "縣市" : "區";
+  const row = r => {
+    const h = r.h, bits = [h.price != null ? `價格${h.price >= 0 ? "漲" : "跌"} ${Math.abs(h.price).toFixed(1)}%` : "",
+      h.vol != null ? `成交量${h.vol >= 0 ? "增" : "減"} ${Math.abs(h.vol).toFixed(0)}%` : ""].filter(Boolean).join("、");
+    return `<tr class="click" data-dist="${esc(r.name)}"><td>${esc(r.name)}</td><td><b class="${h.label === "升溫" ? "up" : "down"}">${h.label}</b></td><td>${esc(bits)}</td></tr>`;
+  };
+  return `<h3>📈 市場異動（${esc(L.CAT_LABEL[S.cat] || "")}）</h3><table class="list"><tbody>${[...m.up, ...m.down].map(row).join("")}</tbody></table>` +
+    `<p class="muted">比較近 3 個月和前 3 個月的中位單價、近半年和前半年的成交量；變化明顯、近一年至少 60 件的${unit}才列出（${m.checked} 個${unit}裡 ${m.up.length + m.down.length} 個），升溫、降溫各最多 5 個，點一列看那一${unit === "區" ? "區" : "個縣市"}。中位數會受當期成交的房子組成影響（例如某個新建案集中交屋），參考就好。</p>`;
+}
 function marketSection(name) {
   if (!D.txs) return "";
   const end = D.book.windows.y12[1], since = D.book.windows.y12[0];
@@ -993,7 +1008,7 @@ function tabOverviewBody() {
       card("fit", "🎯", "依條件找適合的區", "預算、通勤、價格穩定…自己決定比重") +
       card("duel", "⚔️", "雙區買房 PK 擂台", pair ? `${esc(pair[0].name)} vs ${esc(pair[1].name)}，或自選任兩區` : "全台任選兩區（可跨縣市）指標對決") +
       `</div></div>`;
-    h += tmSection() + popSection(name) + shopsSection(name) + rentSection(name) + calcLink();
+    h += moversSection() + tmSection() + popSection(name) + shopsSection(name) + rentSection(name) + calcLink();
     h += isNation() ? `<p class="muted">點地圖上的柱子（或「排行」）進入一個縣市，才會下載那個縣市的逐筆成交與路段；也可以直接搜尋「台北市大安區…」這樣的地址。透天厝的單價含土地，看透天請以總價為主。</p>`
       : `<p class="muted">點地圖上的柱子看各區，或在上方搜尋地址。透天厝的單價含土地，看透天請以總價為主。</p>`;
   }
