@@ -27,7 +27,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "data"))
 
-from core import address, geo, land, plvr_tw, prices, rent  # noqa: E402
+from core import address, citydist, geo, land, plvr_tw, prices, rent  # noqa: E402
 from core.taiwan import COUNTIES, NATION, load_towns, norm  # noqa: E402
 
 OUT = os.path.join(ROOT, "web", "data", "tw")
@@ -65,7 +65,8 @@ def town_list(county, towns_osm, txs):
     names = {}
     for x in txs:
         names[x["dist"]] = names.get(x["dist"], 0) + 1
-    extra = [n for n in names if n and norm(n) not in seen]
+    city = {norm(county["name"]), norm(county["short"])}       # 新竹市、嘉義市分不出區的成交：只算全市，不當成一個區
+    extra = [n for n in names if n and norm(n) not in seen and norm(n) not in city]
     for i, n in enumerate(sorted(extra, key=lambda n: -names[n])):
         a = i * 2.4
         out.append({"name": n, "lat": round(county["lat"] + 0.03 * math.sin(a) * (1 + i * 0.3), 5),
@@ -176,6 +177,14 @@ def main():
         entry["has_data"] = bool(txs)
         if not txs and not args.legacy_tainan:
             print("%s：沒有可用的成交（%s）" % (c["short"], sale_diag(c["code"])), flush=True)
+        city_names = {c["name"], c["short"]}
+        osm_names = [t["name"] for t in towns.get(c["code"], []) if t["name"] not in city_names]
+        owner = None
+        if txs and osm_names and sum(x["dist"] in city_names for x in txs) > len(txs) / 2:
+            # 新竹市、嘉義市：實價登錄的行政區欄只寫市名，用門牌和道路檔補上區名
+            owner = citydist.road_owner(os.path.join(OUT, c["code"], "roads"), osm_names)
+            done, left = citydist.fill(txs, city_names, osm_names, owner)
+            print("%s：行政區欄只寫市名，用門牌與路名補上 %d 筆、分不出來 %d 筆（只算進全市）" % (c["short"], done, left), flush=True)
         dl = town_list(c, towns.get(c["code"], []), txs) if (txs or towns.get(c["code"])) else []
         entry["towns"] = len(dl)
         entry["town_names"] = [t["name"] for t in dl]
@@ -195,13 +204,17 @@ def main():
             books[c["code"]] = raw
             # 逐筆成交只放近 15 個月（季檔留比較多季是給土地、租金的兩年統計用，不要讓手機多下載）
             since = prices.ym_add(raw["complete_through"], -14)
-            size, n = export_tx(c["code"], [x for x in txs if x["ym"] >= since], names, cancels)
+            # 分不出區的成交還是放進逐筆清單（全市畫面看得到），只是不屬於任何一區
+            tx_names = names + sorted({x["dist"] for x in txs if x["dist"] in city_names})
+            size, n = export_tx(c["code"], [x for x in txs if x["ym"] >= since], tx_names, cancels)
             entry["tx_count"] = n
             entry["complete_through"] = raw["complete_through"]
             print("%s：%d 筆、%d 區（%.1f MB）" % (c["short"], n, len(names), size / 1e6), flush=True)
             for x in txs:
                 all_tx.append(dict(x, dist=c["short"]))
             rents = [] if args.legacy_tainan else plvr_tw.load_county_rent(c["code"])
+            if owner is not None:
+                citydist.fill(rents, city_names, osm_names, owner)
             if not args.legacy_tainan:
                 rent_report[c["code"]] = rent_diag(c["code"], len(rents))
             if rents:

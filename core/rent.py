@@ -123,7 +123,7 @@ def parse_rent_csv(text, stats=None):
             skip("每坪月租超出範圍"); continue
         built = g("built")
         rooms = int(_num(g("rooms")))
-        out.append({"id": g("id"), "dist": g("dist"), "ym": "%04d-%02d" % (year, month), "cat": cat,
+        out.append({"id": g("id"), "dist": g("dist"), "addr": g("addr"), "ym": "%04d-%02d" % (year, month), "cat": cat,
                     "rent": rent, "ping": ping, "unit": unit, "rooms": rooms,
                     "built": int(built[:3]) + 1911 if len(built) == 7 and built.isdigit() else None})
     return out
