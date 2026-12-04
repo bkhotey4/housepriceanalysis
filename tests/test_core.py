@@ -307,6 +307,16 @@ class TwOutputCheckTest(unittest.TestCase):
         self.assertIn("臺南市 的成交筆數從 1500 掉到 1000", text)
         self.assertNotIn("臺北市 的成交筆數", text)                 # 少 4% 不算
         self.assertEqual(datacheck.check_tw_output(d, None, today=datetime.date(2026, 10, 5)), [])
+        # 成交很少的縣市（連江）沒有租賃資料是正常的，不提醒；成交多的縣市少了 rent.json 才提醒
+        idx["counties"] += [{"code": "Z", "short": "連江縣", "has_data": True, "tx_count": 6}]
+        with open(os.path.join(d, "index.json"), "w", encoding="utf-8") as f:
+            json.dump(idx, f)
+        os.makedirs(os.path.join(d, "Z"))
+        open(os.path.join(d, "Z", "land.json"), "w").close()
+        os.remove(os.path.join(d, "A", "rent.json"))
+        text = chr(10).join(datacheck.check_tw_output(d, None, today=datetime.date(2026, 10, 5)))
+        self.assertNotIn("連江縣 沒有 rent.json", text)
+        self.assertIn("臺北市 沒有 rent.json", text)
 
 
 class BasemapTileMathTest(unittest.TestCase):

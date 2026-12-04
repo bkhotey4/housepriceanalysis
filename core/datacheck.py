@@ -481,6 +481,8 @@ def check_tw_output(tw_dir, prev_report=None, today=None):
         if not c.get("has_data"):
             continue
         for f in ("rent.json", "land.json"):
+            if f == "rent.json" and (c.get("tx_count") or 0) < 50:
+                continue                    # 連江縣一年只有個位數成交，本來就沒有租賃資料：不當成問題（以前每次更新都提醒、在 issue 留言）
             if not os.path.exists(os.path.join(tw_dir, c["code"], f)):
                 out.append("%s 沒有 %s" % (c.get("short", c["code"]), f))
     prev = None
