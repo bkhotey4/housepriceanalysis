@@ -7,6 +7,23 @@
 
 > 舊的 Tkinter 桌面版已經移除（功能全部由網頁版取代）。`app.py` 現在是網頁版的啟動器。
 
+## 程式在 GitHub 哪裡（新電腦直接下載執行）
+
+* 專案：**https://github.com/bkhotey4/housepriceanalysis**（公開，帳號 bkhotey4）
+* 新電腦裝好 [Git](https://git-scm.com/) 與 [Python 3.10 以上](https://www.python.org/)（安裝時勾選「Add Python to PATH」）後，在想放的資料夾執行：
+
+  ```
+  git clone https://github.com/bkhotey4/housepriceanalysis.git
+  cd housepriceanalysis
+  pip install -r requirements.txt
+  python app.py
+  ```
+
+  `python app.py` 會打開網站；要跑測試看下面「怎麼測試」。
+* 之後要拿最新版：在專案資料夾執行 `git pull`。
+* 要改程式並上傳（push），第一次會跳出 GitHub 登入視窗，自己登入即可；帳號密碼不要寫進專案。
+* 更完整的換電腦步驟、雲端自動更新與給 Claude 的工作規則，請看 [換電腦與雲端運作說明.md](換電腦與雲端運作說明.md)。
+
 ## 怎麼開
 
 > 換電腦、電腦關機時網站與資料怎麼繼續自動更新，請看 [換電腦與雲端運作說明.md](換電腦與雲端運作說明.md)。
