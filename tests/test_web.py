@@ -541,6 +541,9 @@ class WebAppTest(unittest.TestCase):
 
     def test_boot_defers_intel(self):
         """開場不等全台建設情資：情資晚到後仍會補畫建設、建設分頁有內容；網址的縣市代碼不存在時退回全台畫面。"""
+        if not os.path.exists(os.path.join(WEB, "data", "tw", "index.json")):
+            # 剛 clone 的新電腦沒有全台版資料（由 GitHub Actions 產生、不放進 git），開不了 ?c=D
+            self.skipTest("沒有全台版資料（先跑 python tools/export_tw.py --update）")
         pg = self.open(phone=True, query="?c=D")
         pg.wait_for_function("__app.D.intelReady", timeout=30000)
         self.assertEqual(pg.evaluate("__app.D.county && __app.D.county.code"), "D")

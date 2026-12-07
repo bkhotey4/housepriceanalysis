@@ -69,6 +69,16 @@ def report_issue(title, body):
     print("Issue：", out or err)
 
 
+def close_issues(body):
+    """這次全部成功、也沒有提醒：把還開著的「自動回報」Issue 留言後關掉，免得舊的 Issue 一直累積留言。"""
+    if not os.environ.get("GH_TOKEN"):
+        return
+    rc, out, err = gh("issue", "list", "--label", "自動回報", "--state", "open", "--json", "number", "--jq", ".[].number")
+    for num in (out.split() if rc == 0 else []):
+        gh("issue", "close", num, "--comment", "最近一次資料更新全部成功、沒有提醒，自動關閉。" + chr(10) * 2 + body[:60000])
+        print("已關閉 Issue", num)
+
+
 def main():
     event = sys.argv[1] if len(sys.argv) > 1 else ""
     steps = []
@@ -126,6 +136,8 @@ def main():
         report_issue("自動回報：資料更新有步驟失敗（%s）" % now.strftime("%Y-%m-%d"), text[:60000])
     elif warnings:
         report_issue("自動回報：資料更新有提醒（%s）" % now.strftime("%Y-%m-%d"), text[:60000])
+    else:
+        close_issues(text)
     if any(s["required"] for s in failed):
         sys.exit(1)
 
