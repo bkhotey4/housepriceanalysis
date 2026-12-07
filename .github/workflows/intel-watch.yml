@@ -1,0 +1,28 @@
+# 每週情資排程漏跑提醒：每週一 08:49（台灣）的 Claude 雲端排程跑完會寫 data/update_log/YYYY-MM-DD.md。
+# 每週二早上檢查一次，最新紀錄超過 7 天就開 Issue（標籤「情資漏跑」，GitHub 會寄信通知），恢復更新後自動關閉。
+# 做法在 tools/check_intel_fresh.py。
+# 沒有放進 pages.yml：資料更新每月只跑 3 次，而且同一個排隊群組裡新的執行會取代排隊中的部署。
+name: 每週情資漏跑提醒
+
+on:
+  schedule:
+    - cron: "23 1 * * 2"     # UTC 週二 01:23 = 台灣週二 09:23（週一排程的隔天）
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: python tools/check_intel_fresh.py --issue

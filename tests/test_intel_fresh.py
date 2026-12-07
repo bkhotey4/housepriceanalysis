@@ -1,0 +1,99 @@
+"""每週情資漏跑提醒（tools/check_intel_fresh.py）：最新紀錄超過 7 天才提醒，並正確開／關 Issue。"""
+import datetime
+import os
+import shutil
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+
+from tools import check_intel_fresh as cf  # noqa: E402
+
+D = datetime.date
+
+
+class IntelFreshTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def touch(self, *names):
+        for n in names:
+            open(os.path.join(self.tmp, n), "w").close()
+
+    def test_latest_date_ignores_other_files(self):
+        self.touch("2026-11-09.md", "2026-11-16.md", "2026-10-26_本機.md", "README.md", "2026-12-01.txt", "2026-13-01.md")
+        self.assertEqual(cf.latest_log_date(self.tmp), D(2026, 11, 16))
+
+    def test_suffix_counts(self):
+        self.touch("2026-11-16.md", "2026-11-30_補充.md")
+        self.assertEqual(cf.latest_log_date(self.tmp), D(2026, 11, 30))
+
+    def test_missed_week_of_2026_11_23(self):
+        # 實際情況：11-16 之後下一份是 11-30，11-23 那週沒跑
+        self.touch("2026-11-09.md", "2026-11-16.md")
+        stale, last, days, text = cf.check(D(2026, 11, 24), self.tmp)   # 週二檢查
+        self.assertTrue(stale)
+        self.assertEqual((last, days), (D(2026, 11, 16), 8))
+        self.assertTrue(text.startswith("[提醒]"))
+        self.assertIn("2026-11-16", text)
+
+    def test_normal_week_not_stale(self):
+        self.touch("2026-11-30.md")
+        self.assertFalse(cf.check(D(2026, 12, 1), self.tmp)[0])          # 隔天
+        self.assertFalse(cf.check(D(2026, 12, 7), self.tmp)[0])          # 剛好 7 天（週一排程還沒跑完）不提醒
+
+    def test_empty_or_missing_dir(self):
+        self.assertTrue(cf.check(D(2026, 12, 1), self.tmp)[0])
+        self.assertTrue(cf.check(D(2026, 12, 1), os.path.join(self.tmp, "nope"))[0])
+
+    def test_real_repo_logs_parse(self):
+        self.assertIsNotNone(cf.latest_log_date())
+
+    def test_main_returns_zero(self):
+        self.touch("2026-11-16.md")
+        with mock.patch("builtins.print"):
+            self.assertEqual(cf.main(["--today", "2026-11-24", "--log-dir", self.tmp]), 0)
+
+
+class IssueTest(unittest.TestCase):
+    def run_sync(self, stale, open_num):
+        calls = []
+
+        def fake_gh(*args, input_text=None):
+            calls.append(args)
+            if args[:2] == ("issue", "list"):
+                return 0, open_num, ""
+            return 0, "ok", ""
+        with mock.patch.dict(os.environ, {"GH_TOKEN": "x"}), mock.patch.object(cf, "gh", fake_gh), \
+                mock.patch("builtins.print"):
+            cf.sync_issue(stale, "[提醒] 測試")
+        return [c[:2] for c in calls]
+
+    def test_stale_creates_issue(self):
+        self.assertIn(("issue", "create"), self.run_sync(True, ""))
+
+    def test_stale_comments_on_open_issue(self):
+        c = self.run_sync(True, "7")
+        self.assertIn(("issue", "comment"), c)
+        self.assertNotIn(("issue", "create"), c)
+
+    def test_fresh_closes_open_issue(self):
+        self.assertIn(("issue", "close"), self.run_sync(False, "7"))
+
+    def test_fresh_no_issue_does_nothing(self):
+        self.assertEqual(self.run_sync(False, ""), [("issue", "list")])
+
+    def test_no_token_skips(self):
+        with mock.patch.dict(os.environ, {}, clear=True), mock.patch.object(cf, "gh") as g, mock.patch("builtins.print"):
+            cf.sync_issue(True, "x")
+        g.assert_not_called()
+
+
+if __name__ == "__main__":
+    unittest.main()
