@@ -449,6 +449,29 @@ def check_all():
     return out
 
 
+# 查證日超過幾天就提醒。情資、建商購地、開幕店每週都可能更新；捷運只有每 4 週一次的第 3 組（台南）才重查，
+# 所以給 35 天（28 天週期＋一週緩衝），免得正常週期也一直誤報。
+STALE_DAYS = {"情資": 21, "捷運": 35, "房貸利率": 45, "建商購地": 21, "即將開幕的店": 21}
+
+
+def stale_warnings(dated, today=None):
+    """dated 是 [(標籤, 資料 dict), ...]，回傳查證日（as_of）太舊或沒寫的提醒文字 list。"""
+    import datetime
+    today = today or datetime.date.today()
+    out = []
+    for label, d in dated:
+        try:
+            age = (today - datetime.date.fromisoformat(d["as_of"][:10])).days
+        except (KeyError, TypeError, ValueError):
+            out.append("%s沒有查證日（as_of）" % label)
+            continue
+        limit = STALE_DAYS.get(label, 21)
+        if age > limit:
+            why = "每 4 週更新捷運的排程（台南組）" if label == "捷運" else "每週更新情資的排程"
+            out.append("%s的查證日是 %s，已經 %d 天沒更新（超過 %d 天；%s可能沒有執行）" % (label, d["as_of"], age, limit, why))
+    return out
+
+
 def check_tw_output(tw_dir, prev_report=None, today=None):
     """全台網頁資料（tools/export_tw.py 產生）的合理性檢查：回傳提醒文字的 list（不擋部署，但會寫進更新紀錄並開 Issue）。
 

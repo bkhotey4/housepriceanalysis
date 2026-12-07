@@ -446,6 +446,16 @@ class GeoTest(unittest.TestCase):
                 self.assertTrue(t.south <= lat <= t.north and t.west <= lng <= t.east, (name, s))
         self.assertEqual(datacheck.check_all(), [])          # intel.json、mrt.json 的格式
 
+    def test_stale_warnings(self):
+        """捷運每 4 週才重查一次，正常週期（28 天、晚一週）不該提醒；情資仍是 21 天。"""
+        today = datetime.date(2026, 12, 7)
+        day = lambda n: {"as_of": (today - datetime.timedelta(days=n)).isoformat()}
+        self.assertEqual(datacheck.stale_warnings([("捷運", day(28)), ("捷運", day(35)), ("情資", day(21))], today), [])
+        msgs = datacheck.stale_warnings([("捷運", day(36)), ("情資", day(22)), ("房貸利率", day(46))], today)
+        self.assertEqual(len(msgs), 3)
+        self.assertIn("捷運", msgs[0])
+        self.assertEqual(datacheck.stale_warnings([("房貸利率", day(45)), ("捷運", {})], today), ["捷運沒有查證日（as_of）"])
+
     def test_datacheck_catches_mistakes(self):
         """情資更新（手動或排程）寫壞檔案時，檢查工具要抓得出來。"""
         import copy

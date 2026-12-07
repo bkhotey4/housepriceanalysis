@@ -27,14 +27,8 @@ if __name__ == "__main__":
     import datetime
     loan = geo.load_json("loan.json")
     extra = [("建商購地", geo.load_json("landbank.json")), ("即將開幕的店", geo.load_json("openings.json"))]
-    for label, d in [("情資", intel), ("捷運", mrt), ("房貸利率", {"as_of": loan.get("checked", "")})] + extra:
-        try:
-            age = (datetime.date.today() - datetime.date.fromisoformat(d["as_of"][:10])).days
-        except (KeyError, ValueError):
-            print("[提醒] %s沒有查證日（as_of）" % label)
-            continue
-        if age > (45 if label == "房貸利率" else 21):
-            print("[提醒] %s的查證日是 %s，已經 %d 天沒更新（每週更新情資的排程可能沒有執行）" % (label, d["as_of"], age))
+    for msg in datacheck.stale_warnings([("情資", intel), ("捷運", mrt), ("房貸利率", {"as_of": loan.get("checked", "")})] + extra):
+        print("[提醒] " + msg)
     until = (loan.get("youth") or {}).get("until", "")
     if until and until < datetime.date.today().isoformat():
         print("[提醒] 房貸利率檔的新青安申請期限 %s 已經過了，請確認是否續辦（每週情資排程會查）" % until)
