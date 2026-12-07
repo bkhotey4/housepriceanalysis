@@ -1963,6 +1963,33 @@ export function longChange(series, years, minN = 10) {
   return { pct: (avg(a) / avg(b) - 1) * 100, from: b[1].m, to: end, years };
 }
 
+// ------------------------------------------------------------------ 近期各季比較（trend.html）
+// 每月 → 每個「完整」的季：三個月都在 long.json 的月份範圍內（long.json 只畫到資料到齊的月份），
+// 不完整的季（最前面湊不齊、最後面還沒到齊）不算。單價、總價是每月中位數依件數加權平均（近似值，和近 5 年走勢同一套算法）。
+export const qKey = m => `${m.slice(0, 4)}Q${Math.floor((+m.slice(5, 7) - 1) / 3) + 1}`;
+export function longQuarters(lb, name, cat) {
+  const c = lb && lb.data && lb.data[name] && lb.data[name][cat];
+  if (!c) return [];
+  const q = new Map();
+  lb.months.forEach((m, i) => {
+    const k = qKey(m), a = q.get(k) || { q: k, months: 0, n: 0, su: 0, nu: 0, st: 0, nt: 0 }, n = c.n[i] || 0;
+    a.months++; a.n += n;
+    if (n && c.u[i] != null) { a.su += n * c.u[i]; a.nu += n; }
+    if (n && c.t[i] != null) { a.st += n * c.t[i]; a.nt += n; }
+    q.set(k, a);
+  });
+  return [...q.values()].filter(a => a.months === 3).sort((a, b) => a.q.localeCompare(b.q))
+    .map(a => ({ q: a.q, n: a.n, u: a.nu ? a.su / a.nu : null, t: a.nt ? a.st / a.nt : null }));
+}
+export const qBack = (k, lag) => { const i = +k.slice(0, 4) * 4 + (+k.slice(5) - 1) - lag; return `${Math.floor(i / 4)}Q${i % 4 + 1}`; };
+// 某一季和 lag 季以前比（1＝上一季、4＝去年同季）：單價、總價、件數的變動（%）。件數少於 minN 的季不算價格漲跌
+export function longQuarterChange(series, k, lag, minN = 10) {
+  const at = new Map(series.map(p => [p.q, p])), a = at.get(k), b = at.get(qBack(k, lag));
+  if (!a || !b) return null;
+  const pct = (x, y) => x != null && y ? (x / y - 1) * 100 : null, ok = a.n >= minN && b.n >= minN;
+  return { from: b.q, n: pct(a.n, b.n), u: ok ? pct(a.u, b.u) : null, t: ok ? pct(a.t, b.t) : null };
+}
+
 // ------------------------------------------------------------------ 人口成長與年齡結構（tools/build_population.py 產生的 pop.json）
 export function popInfo(pd, name) {
   const c = pd && pd.data && (pd.data[name] || pd.data[normTw(name)]);

@@ -77,6 +77,36 @@ class WebAppTest(unittest.TestCase):
         self.addCleanup(lambda: self.assertEqual(errors, []))
         return pg
 
+    def test_trend_page(self):
+        """近期走勢頁（trend.html）：用假的 long.json，確認只算完整的季、季增年增算對、表格與價量圖畫得出來。"""
+        months = ["2025-02"] + ["%d-%02d" % (y, m) for y in (2025, 2026) for m in range(3 if y == 2025 else 1, 13 if y == 2025 else 8)]
+        def cell(n, u):
+            return {"n": [n] * len(months), "u": [u] * len(months), "t": [u * 30] * len(months)}
+        a, b = cell(100, 30.0), cell(50, 20.0)
+        for i, m in enumerate(months):          # 甲市 2026Q2 單價 33（去年同季 30 → +10%）；件數 2026Q2 每月 120
+            if "2026-04" <= m <= "2026-06":
+                a["u"][i], a["n"][i] = 33.0, 120
+        lb = {"months": months, "data": {"全台": {"all": cell(150, 26.0)}, "甲市": {"all": a}, "乙縣": {"all": b}}}
+        ctx = self.browser.new_context(viewport={"width": 1200, "height": 900})
+        self.addCleanup(ctx.close)
+        ctx.route("**/data/tw/long.json", lambda r: r.fulfill(status=200, content_type="application/json", body=json.dumps(lb)))
+        ctx.route("**/data/tw/index.json", lambda r: r.fulfill(status=404, body=""))
+        pg = ctx.new_page()
+        errors = []
+        pg.on("pageerror", lambda e: errors.append(str(e)))
+        pg.goto(self.url + "trend.html")
+        pg.wait_for_selector("tbody tr[data-name='甲市']")
+        self.assertEqual(errors, [])
+        self.assertIn("2026 年第 2 季", pg.inner_text("h2"))       # 2026-07 只有一個月，不算完整的季
+        row = pg.inner_text("tbody tr[data-name='甲市']")
+        self.assertIn("33.0", row)
+        self.assertIn("+10.0%", row)                                 # 單價年增
+        self.assertIn("+20.0%", row)                                 # 件數年增 360 vs 300
+        qs = pg.evaluate("async lb => (await import('./js/logic.js')).longQuarters(lb, '甲市', 'all').map(p => p.q)", lb)
+        self.assertEqual(qs[0], "2025Q2")                            # 2025Q1 只有 2、3 月，不算
+        self.assertEqual(qs[-1], "2026Q2")
+        self.assertEqual(pg.locator("#scatter .pt").count(), 3)
+
     def test_same_results_as_python(self):
         from core import address, geo, prices, roads
         pg = self.open(phone=False)
