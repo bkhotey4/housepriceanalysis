@@ -24,7 +24,8 @@ def summarize(txs, total):
     """一批交易（同一縣市）→ {區: {房型: {ym: [n, u, t]}}}，另加 total（全縣市）。"""
     groups = {}
     for x in txs:
-        for d in (x["dist"], total):
+        # 新竹市、嘉義市的行政區欄只寫市名（dist 就等於 total），用 set 才不會同一筆算兩次
+        for d in {x["dist"], total}:
             for cat in CATS:
                 if prices.in_cat(x, cat):
                     groups.setdefault(d, {}).setdefault(cat, {}).setdefault(x["ym"], []).append(x)

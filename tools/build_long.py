@@ -22,7 +22,10 @@ from core.taiwan import COUNTIES, NATION  # noqa: E402
 LONG_DIR = os.path.join(ROOT, "data", "tw", "long")
 WEB_TW = os.path.join(ROOT, "web", "data", "tw")
 YEARS = 5
-SEASONS = YEARS * 4 + 1          # 多一季：最早那幾個月才湊得齊
+# 「近 5 年漲跌」比的是最近兩季和 5 年前同樣兩季；資料只到齊到 3～4 個月前，最近一季又常不完整，
+# 所以要往前多留約 3 季（月份從今天往回 YEARS*12+11 個月起），季檔也多抓 3 季，最早那幾個月才湊得齊
+SEASONS = YEARS * 4 + 3
+LEAD_MONTHS = YEARS * 12 + 11
 
 
 def wanted_seasons(today):
@@ -50,7 +53,7 @@ def write_web(today):
         print("還沒有任何季檔摘要，略過 long.json")
         return 0
     end = today.strftime("%Y-%m")
-    start = prices.ym_add(end, -(YEARS * 12 + 2))
+    start = prices.ym_add(end, -LEAD_MONTHS)
     n = 0
     nation_merged, county_final = {}, {}
     for c in COUNTIES:
@@ -138,8 +141,11 @@ def main():
     for name in sorted(have - set(want)):
         os.remove(os.path.join(LONG_DIR, name + ".json"))
         print("刪除過舊的摘要 %s" % name)
-    left = [s for s in want if not os.path.exists(os.path.join(LONG_DIR, s + ".json"))]
-    print("季檔摘要：%d / %d 季%s" % (len(want) - len(left), len(want), "（還缺 %s）" % "、".join(left) if left else ""))
+    # want[0] 是本季：季檔要等這一季結束才發布，沒有是正常的，不算「缺」
+    cur, past = want[:1], want[1:]
+    left = [s for s in past if not os.path.exists(os.path.join(LONG_DIR, s + ".json"))]
+    cur_note = "，本季 %s 還沒發布" % cur[0] if cur and not os.path.exists(os.path.join(LONG_DIR, cur[0] + ".json")) else ""
+    print("季檔摘要：%d / %d 季%s%s" % (len(past) - len(left), len(past), "（還缺 %s）" % "、".join(left) if left else "", cur_note))
     write_web(today)
     if failed:
         print("有 %d 季下載失敗：%s（下次更新再補）" % (len(failed), "、".join(failed)))

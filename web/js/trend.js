@@ -109,7 +109,7 @@ function scatter(R) {
 
 function summary(R) {
   const n = R.nation, ok = R.list.filter(r => !r.low && r.p != null), out = [];
-  if (n.cur) out.push(`全台中位${MNAME()} <b>${fmtV(n.v)} ${UNIT()}</b>，和上一季比 <span class="${pctCls(n.q1 && n.q1[S.metric])}">${fmtPct(n.q1 && n.q1[S.metric])}</span>、和去年同一季比 <span class="${pctCls(n.q4 && n.q4[S.metric])}">${fmtPct(n.q4 && n.q4[S.metric])}</span>；成交 ${L.fmtNum(n.n)} 件，和去年同一季比 <span class="${pctCls(n.q4 && n.q4.n)}">${fmtPct(n.q4 && n.q4.n)}</span>。`);
+  if (n.cur) out.push(`全台中位${MNAME()}（各縣市加權） <b>${fmtV(n.v)} ${UNIT()}</b>，和上一季比 <span class="${pctCls(n.q1 && n.q1[S.metric])}">${fmtPct(n.q1 && n.q1[S.metric])}</span>、和去年同一季比 <span class="${pctCls(n.q4 && n.q4[S.metric])}">${fmtPct(n.q4 && n.q4[S.metric])}</span>；成交 ${L.fmtNum(n.n)} 件，和去年同一季比 <span class="${pctCls(n.q4 && n.q4.n)}">${fmtPct(n.q4 && n.q4.n)}</span>。`);
   if (ok.length) {
     const up = ok.filter(r => r.p > 0).length, dn = ok.filter(r => r.p < 0).length;
     out.push(`件數足夠的 ${ok.length} 個縣市中，${MNAME()}${LAGNAME()}為正的有 ${up} 個、為負的有 ${dn} 個。`);
@@ -172,7 +172,7 @@ function render() {
       <label>比較 ${seg("lag", [[4, "去年同季"], [1, "上一季"]])}</label>
     </div>
     <div class="kpis">
-      ${kpi(`全台中位${MNAME()}`, fmtV(n.v), UNIT(), `${L.CAT_LABEL[S.cat]}`)}
+      ${kpi(`全台中位${MNAME()}（各縣市加權）`, fmtV(n.v), UNIT(), `${L.CAT_LABEL[S.cat]}｜<span title="各縣市中位數依成交件數加權平均，台北市比重高會把數字拉高；地圖頁的全台中位數是全台合在一起算，所以會比較低">和地圖頁算法不同 ⓘ</span>`)}
       ${kpi(`${MNAME()}季增`, `<span class="${pctCls(n.p1)}">${fmtPct(n.p1)}</span>`, "", `和 ${n.q1 ? qShort(n.q1.from) : "—"} 比`)}
       ${kpi(`${MNAME()}年增`, `<span class="${pctCls(n.p4)}">${fmtPct(n.p4)}</span>`, "", `和 ${n.q4 ? qShort(n.q4.from) : "—"} 比`)}
       ${kpi("成交件數", L.fmtNum(n.n), "件", `季增 <span class="${pctCls(n.n1)}">${fmtPct(n.n1)}</span>｜年增 <span class="${pctCls(n.n4)}">${fmtPct(n.n4)}</span>`)}
@@ -194,7 +194,7 @@ function render() {
     <ul class="notes muted">
       <li>資料：內政部實價登錄開放資料（買賣；預售屋另外一類），排除親友交易、持分、店面辦公室等特殊交易，跟地圖頁的統計同一套規則。</li>
       <li>「季」是依<b>交易日期</b>分的日曆季（1–3 月是第 1 季），不是實價登錄公布的季別。只列三個月都已到齊的季。</li>
-      <li>每季的中位單價、總價是三個月各自的中位數依件數加權平均，是近似值，不是整季合在一起重算的中位數（和地圖頁「近 5 年走勢」同一個算法）。全台是各縣市依成交量加權。</li>
+      <li>每季的中位單價、總價是三個月各自的中位數依件數加權平均，是近似值，不是整季合在一起重算的中位數（和地圖頁「近 5 年走勢」同一個算法）。全台是各縣市中位數依成交量加權，台北市房價高、件數又多，會把數字拉高，所以會比地圖頁的「全台中位單價」（全台所有成交合在一起取中位數）高一成多；兩個數字都對，只是算法不同，看漲跌時以同一頁的數字互相比較。</li>
       <li>單價、總價的漲跌只在兩季都至少 ${MIN_N} 件時才算；本季少於 ${LOW_N} 件的縣市標「件數少」、數字用灰色，也不畫進價量圖，一兩筆大案子就可能讓中位數跳很多。</li>
       <li>預設和「去年同一季」比，避開季節差異（例如第 1 季有農曆年，件數本來就少）。</li>
       <li>中位價變動也會受當季賣的是哪些房子影響（例如新案集中交屋、蛋黃區或蛋白區比例變了），不完全等於同一間房子漲跌。僅供參考，不構成投資或購屋建議。</li>

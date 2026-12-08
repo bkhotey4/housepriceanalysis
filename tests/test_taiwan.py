@@ -253,6 +253,19 @@ class LongTermTest(unittest.TestCase):
         self.assertEqual(len(warns), 1)
         self.assertIn("field larger", warns[0])
 
+    def test_summarize_city_only_district_not_doubled(self):
+        """新竹市、嘉義市的行政區欄只寫市名：同一筆不能同時算進「區」和「全市」兩次（2026-12 修過件數加倍）"""
+        from core import longterm
+        x = {"dist": "新竹市", "ym": "2025-03", "u": 40.0, "tw": 1500, "kind": "apt", "btype": "住宅大樓", "presale": False}
+        orig = longterm.prices.in_cat
+        longterm.prices.in_cat = lambda tx, cat: cat == "all"
+        try:
+            out = longterm.summarize([x, dict(x, u=42.0)], "新竹市")
+        finally:
+            longterm.prices.in_cat = orig
+        self.assertEqual(list(out), ["新竹市"])
+        self.assertEqual(out["新竹市"]["all"]["2025-03"][0], 2)
+
     def test_merge_weighted(self):
         from core import longterm
         f1 = {"counties": {"D": {"東區": {"all": {"2022-03": [10, 20.0, 1000], "2022-04": [4, 22.0, 1100]}}}}}
