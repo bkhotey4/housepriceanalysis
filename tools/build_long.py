@@ -26,10 +26,10 @@ from core.taiwan import COUNTIES, NATION  # noqa: E402
 LONG_DIR = os.path.join(ROOT, "data", "tw", "long")
 WEB_TW = os.path.join(ROOT, "web", "data", "tw")
 YEARS = 5
-# 「近 5 年漲跌」比的是最近兩季和 5 年前同樣兩季；資料只到齊到 3～4 個月前，最近一季又常不完整，
-# 所以要往前多留約 3 季（月份從今天往回 YEARS*12+11 個月起），季檔也多抓 3 季，最早那幾個月才湊得齊
-SEASONS = YEARS * 4 + 3
-LEAD_MONTHS = YEARS * 12 + 11
+# 「近 5 年漲跌」比的是最近兩個「完整」季和 5 年前同樣兩季；資料只到齊到 3～5 個月前，最後一季常不完整而不算，
+# 所以要往前多留約 4 季（月份從今天往回 YEARS*12+14 個月起），季檔也多抓 4 季，最早那幾個月才湊得齊
+SEASONS = YEARS * 4 + 4
+LEAD_MONTHS = YEARS * 12 + 14
 
 
 def wanted_seasons(today):

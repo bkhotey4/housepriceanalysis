@@ -1940,19 +1940,22 @@ export function rebuyRefund(taxPaid, sellPrice, newPrice) {
 export function longSeries(lb, name, cat, metric = "u") {
   const c = lb && lb.data && lb.data[name] && lb.data[name][cat];
   if (!c) return [];
-  const q = new Map();
+  const q = new Map(), span = new Map();      // span：這一季有幾個月在 long.json 的範圍內（3＝完整的季）
   lb.months.forEach((m, i) => {
+    const k = `${m.slice(0, 4)}Q${Math.floor((+m.slice(5, 7) - 1) / 3) + 1}`;
+    span.set(k, (span.get(k) || 0) + 1);
     const n = c.n[i], v = c[metric][i];
     if (!n || v == null) return;
-    const k = `${m.slice(0, 4)}Q${Math.floor((+m.slice(5, 7) - 1) / 3) + 1}`;
     const a = q.get(k) || [0, 0];
     a[0] += n; a[1] += n * v; q.set(k, a);
   });
-  return [...q.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([m, [n, s]]) => ({ m, v: s / n, n }));
+  return [...q.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([m, [n, s]]) => ({ m, v: s / n, n, full: span.get(m) === 3 }));
 }
-// 近 N 年漲跌（%）：最近兩季的平均 vs N 年前同樣兩季的平均；兩邊件數都要夠
+// 近 N 年漲跌（%）：最近兩個「完整」季的平均 vs N 年前同樣兩季的平均；兩邊件數都要夠。
+// 最後一季常只到齊一兩個月（例如資料到 8 月，第 3 季只有 7、8 月）：不拿它比，標籤才不會寫成還沒結束的季
 export function longChange(series, years, minN = 10) {
-  if (!series || series.length < 6) return null;
+  series = (series || []).filter(p => p.full !== false);
+  if (series.length < 6) return null;
   const idx = new Map(series.map((p, i) => [p.m, i]));
   const last = series.length - 1, end = series[last].m;
   const back = m => `${+m.slice(0, 4) - years}${m.slice(4)}`;

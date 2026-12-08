@@ -158,6 +158,11 @@ class WebAppTest(unittest.TestCase):
         self.assertEqual(pg.evaluate("__app.S.tab"), "calc")
         self.assertIn("房貸試算", pg.inner_text("#tab-body"))
         before = pg.inner_text("#loan-out")
+        # 2026-12-08 修正：利率還是自動帶入（沒改過）時，改自備款也要算進去，不能被方案預設的 2 成蓋掉
+        pg.fill("input[data-loan='down']", "50"); pg.wait_for_timeout(100)
+        self.assertNotEqual(pg.inner_text("#loan-out"), before)
+        self.assertEqual(pg.evaluate("__app.S.settings.loan.down"), "50")
+        before = pg.inner_text("#loan-out")
         pg.fill("input[data-loan='rate']", "3"); pg.wait_for_timeout(100)
         self.assertNotEqual(pg.inner_text("#loan-out"), before)
         # 合理價估算：用 JS 估一次，結果的區間要包住中間值；估價分頁顯示區間、比對的成交與開價判斷
@@ -816,12 +821,12 @@ def _make_tw_fixture(root):
     export_tw._dump("A/rent.json", rentmod.build_rent_book(rents, [t["name"] for t in towns], raw["complete_through"], "台北市"))
     from core import longterm                       # 長期走勢：大安區近 5 年每月 20 筆，單價每月 +0.3
     old = []
-    for k in range(66):
-        y, m = 2021 + (3 + k) // 12, (3 + k) % 12 + 1
+    for k in range(69):                             # 2021-01 起：近 5 年比的是最近兩個完整季和 5 年前同兩季，要從第 1 季就有資料
+        y, m = 2021 + k // 12, k % 12 + 1
         for j in range(20):
             old.append({"id": "L%d_%d" % (k, j), "dist": "大安區", "ym": "%04d-%02d" % (y, m), "cat": "apt", "kind": "sale",
                         "u": 80 + k * 0.3 + j * 0.05, "tw": 2500 + k * 10})
-    months = prices.ym_range("2021-04", raw["complete_through"])
+    months = prices.ym_range("2021-01", raw["complete_through"])
     export_tw._dump("A/long.json", longterm.long_book(longterm.summarize(old, "台北市"), months, raw, raw["months"][0]))
     from tools import build_population             # 人口：大安區近 5 年增加、信義區減少
     pop = {"years": [110, 111, 112, 113, 114], "month": "11508", "mig_months": ["114%02d" % m for m in range(9, 13)] + ["115%02d" % m for m in range(1, 9)], "counties": {"A": {
@@ -1097,7 +1102,7 @@ class TaiwanWebTest(unittest.TestCase):
         self.assertIn("房價時光機", pg.inner_text("#tab-body"))
         now_label = pg.evaluate("__app.view.bars.find(b => b.id === '大安區').label")
         pg.evaluate("(() => { const r = document.querySelector('#tm-range'); r.value = 0; r.dispatchEvent(new Event('input', {bubbles: true})); })()")
-        self.assertIn("⏳ 2021 年第 2 季", pg.inner_text("#legend"))
+        self.assertIn("⏳ 2021 年第 1 季", pg.inner_text("#legend"))
         old_label = pg.evaluate("__app.view.bars.find(b => b.id === '大安區').label")
         self.assertNotEqual(old_label, now_label)
         self.assertRegex(old_label, r"大安區 8\d\.\d")                 # 2021 年的單價約 80 出頭
