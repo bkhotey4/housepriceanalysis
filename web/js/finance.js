@@ -8,7 +8,8 @@ export const LOAN_DEFAULT = { price: "", down: 20, get rate() { return L.NORMAL_
 // auto：利率、年限、寬限期跟著程式裡的參考條件（政策或利率調整時自動更新）；使用者自己改過這三欄就不再自動帶入
 export function loanState() {
   const st = Object.assign({}, LOAN_DEFAULT, S.settings.loan || {});
-  if (st.auto) Object.assign(st, presetTerms(st.preset || (st.youth ? "youth" : "normal")));
+  // 只自動帶利率、年限、寬限期；自備款是使用者自己填的（按方案按鈕時才會換成該方案的成數），不然改了自備款也沒有作用
+  if (st.auto) { const p = presetTerms(st.preset || (st.youth ? "youth" : "normal")); Object.assign(st, { rate: p.rate, years: p.years, grace: p.grace }); }
   return st;
 }
 export function presetTerms(key) {

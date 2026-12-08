@@ -975,11 +975,11 @@ function tabOverviewBody() {
   const spanSeg = ls.length >= 4 ? `<div class="seg span-seg" role="radiogroup" aria-label="走勢期間">${[[1, "近 1 年"], [5, "近 5 年"]].map(([k, t]) =>
     `<button role="radio" data-act="span" data-span="${k}" aria-checked="${(S.settings.span === 5) === (k === 5)}">${t}</button>`).join("")}</div>` : "";
   let h = `<h2 style="margin-top:2px">${esc(name)}${long5 ? "每季" : "每月"}中位${S.metric === "u" ? "單價（萬/坪）" : "總價（萬）"}</h2>${spanSeg}` +
-    (long5 ? trendSVG(ls, 4) : trendSVG(b.series(name, S.cat, S.metric)));
+    (long5 ? trendSVG(ls.map(p => ({ ...p, partial: !p.full })), 4) : trendSVG(b.series(name, S.cat, S.metric)));
   const c5 = L.longChange(ls, 5), c3 = L.longChange(ls, 3);
   if (c5 || c3) h += `<div class="summary">${[[c5, 5], [c3, 3]].filter(([c]) => c).map(([c, y]) =>
     `近 ${y} 年${S.metric === "u" ? "單價" : "總價"}<b class="${c.pct >= 0 ? "up" : "down"}">${c.pct >= 0 ? "漲" : "跌"} ${Math.abs(c.pct).toFixed(1)}%</b>（${c.from}→${c.to}）`).join("　")}</div>`;
-  h += `<p class="muted">${long5 ? `近 5 年由每一季的實價登錄季檔整理，每季件數加權平均，是近似值${isNation() && name === L.CITY ? "；全台是各縣市中位數依成交量加權，不是全台合併的中位數" : ""}；最後一季的資料可能還沒到齊；灰色長條是每季件數。` : "空心點是資料還沒到齊的月份；灰色長條是每月件數。"}${esc(D.meta.describe)}</p>`;
+  h += `<p class="muted">${long5 ? `近 5 年由每一季的實價登錄季檔整理，每季件數加權平均，是近似值${isNation() && name === L.CITY ? "；全台是各縣市中位數依成交量加權，不是全台合併的中位數" : ""}；空心點是月份還不完整的季（最後一季還沒到齊），不連線、也不拿來算漲跌；灰色長條是每季件數。` : "空心點是資料還沒到齊的月份；灰色長條是每月件數。"}${esc(D.meta.describe)}</p>`;
   if (name !== L.CITY) {
     const gap = b.presaleGap(name), w = workPlace(), d = D.dmap[name];
     const bits = [];
