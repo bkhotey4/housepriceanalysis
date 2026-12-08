@@ -26,7 +26,8 @@ export function presetTerms(key) {
     const ltv = cr && cr.third_ltv != null ? cr.third_ltv : 30;
     return { rate: n.rate, years: n.years, grace: 0, down: Math.max(0, 100 - ltv), youth: false, preset: "third" };
   }
-  return { rate: n.rate, years: n.years, grace: 3, down: 20, youth: false, preset: "normal" };
+  // 一般首購不一定有寬限期：預設 0（月付才不會看起來偏低），需要的人自己在「寬限期」欄填
+  return { rate: n.rate, years: n.years, grace: 0, down: 20, youth: false, preset: "normal" };
 }
 // 新青安原方案過了期限：按鈕與說明都標「原方案」，提醒續辦條件以官方公告為準
 export function youthNote() {
