@@ -266,6 +266,34 @@ class LongTermTest(unittest.TestCase):
         self.assertEqual(list(out), ["新竹市"])
         self.assertEqual(out["新竹市"]["all"]["2025-03"][0], 2)
 
+    def test_zip_summary_fills_city_districts(self):
+        """新竹市季檔：行政區欄只寫市名，摘要要用門牌補上各區（2025-09 以前的長期走勢才分得出區）"""
+        from core import longterm
+        text = _read("fixture_d_lvr_land_a.csv").decode("utf-8-sig")
+        lines = text.splitlines()
+        rows = []
+        for i, ln in enumerate(lines[2:]):
+            cols = ln.split(",")
+            cols[0] = "新竹市"
+            # 一半寫明東區、一半門牌只有市名和台南的路名（分不出來，只算全市）
+            cols[2] = ("新竹市東區光復路%d號" % (i + 1)) if i % 2 == 0 else cols[2].replace("臺南市", "新竹市")
+            rows.append(",".join(cols))
+        csv = "\n".join(lines[:2] + rows).encode("utf-8")
+        orig = longterm.load_towns
+        longterm.load_towns = lambda: {"O": [{"name": "北區"}, {"name": "東區"}, {"name": "香山區"}]}
+        try:
+            summ, counts = longterm.season_summary_from_zip(_zip({"o_lvr_land_a.csv": csv}))
+        finally:
+            longterm.load_towns = orig
+        o = summ["O"]
+        self.assertIn("東區", o)
+        self.assertIn("新竹市", o)
+        n_east = sum(v[0] for v in o["東區"]["all"].values())
+        n_city = sum(v[0] for v in o["新竹市"]["all"].values())
+        self.assertGreater(n_east, 0)
+        self.assertLess(n_east, n_city)                      # 全市包含東區和分不出來的
+        self.assertEqual(n_city, counts["O"])                # 全市件數沒有重複計算
+
     def test_merge_weighted(self):
         from core import longterm
         f1 = {"counties": {"D": {"東區": {"all": {"2022-03": [10, 20.0, 1000], "2022-04": [4, 22.0, 1100]}}}}}
@@ -334,6 +362,23 @@ class LongTermTest(unittest.TestCase):
             with open(os.path.join(build_long.LONG_DIR, bad), encoding="utf-8") as f:
                 self.assertEqual(json.load(f)["season"], bad[:-5])
             self.assertLessEqual(sum("DownloadSeason" in u for u in calls) - n0, 4)
+            # 舊格式（沒有 version）的摘要：不受 --max 限制，全部重抓升級
+            for name in os.listdir(build_long.LONG_DIR):
+                pth = os.path.join(build_long.LONG_DIR, name)
+                with open(pth, encoding="utf-8") as f:
+                    d = json.load(f)
+                d.pop("version", None)
+                with open(pth, "w", encoding="utf-8") as f:
+                    json.dump(d, f)
+            _sys.argv = ["build_long.py", "--max", "0"]
+            try:
+                build_long.main()
+            finally:
+                _sys.argv = argv
+            for name in os.listdir(build_long.LONG_DIR):
+                with open(os.path.join(build_long.LONG_DIR, name), encoding="utf-8") as f:
+                    self.assertEqual(json.load(f)["version"], longterm.VERSION)
+            self.assertEqual(len(os.listdir(build_long.LONG_DIR)), 3)       # --max 0：沒有補新的季
         finally:
             build_long.LONG_DIR, build_long.WEB_TW, plvr.fetch, plvr_tw.CACHE = old
 

@@ -2028,7 +2028,6 @@ export async function main() {
   L.setAliases(aliases);     // 搜尋別名（data/aliases.json）
   D.landbank = landbank || { items: [] };     // 建商購地紀錄
   D.openings = openings || { items: [] };     // 即將開幕的店
-  if (twErr) setTimeout(() => toast("全台資料載入失敗（網路不穩？），先顯示臺南市；重新整理可以再試一次。", 8000), 500);
   Object.assign(D, { intel: [], mrt, landmarks: landmarks || [], workplaces, schools: schools || [], roadCatalog: [] });
   if (tw) {
     L.setOrigin(...TW_ORIGIN);
@@ -2040,6 +2039,12 @@ export async function main() {
     const [meta, book, districts] = await Promise.all(["meta", "book", "districts"].map(n => getJSON(`data/${n}.json`)));
     Object.assign(D, { meta, book: new L.Book(book), districts });
     D.dmap = Object.fromEntries(districts.map(d => [d.name, d]));
+    // 備援用的舊台南資料（不會再更新）：一定要講清楚是哪一天的資料，不然看起來像最新行情
+    if (params.get("tw") !== "0") {
+      const asOf = (meta && meta.as_of) || "舊版";
+      const why = twErr ? "全台資料載入失敗（網路不穩？）" : "全台資料暫時無法使用";
+      setTimeout(() => toast(`${why}，先顯示臺南市 ${asOf} 的舊資料，數字不是最新行情；請稍後重新整理。`, 12000), 500);
+    }
   }
   view = new View3D($("#map"), { models });
   view.lines = mrt.lines;

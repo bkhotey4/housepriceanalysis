@@ -14,10 +14,30 @@ import json
 import os
 import zipfile
 
-from . import prices
-from .taiwan import COUNTIES
+from . import citydist, prices
+from .taiwan import COUNTIES, load_towns
 
 CATS = [c for c, _ in prices.CATS]          # all / house / apt / presale
+# 摘要格式版本：2 = 新竹市、嘉義市已用門牌與路名補上行政區（舊的 1 版只有全市一條，build_long 會重抓舊季檔升級）
+VERSION = 2
+ROADS_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "web", "data", "tw")
+
+
+class _CityFix:
+    """新竹市、嘉義市的行政區欄只寫市名：和 tools/export_tw.py 一樣，用門牌與路名補上區名。"""
+
+    def __init__(self):
+        self.towns = load_towns()
+        self.owners = {}
+
+    def apply(self, c, txs):
+        city_names = {c["name"], c["short"]}
+        dists = [t["name"] for t in self.towns.get(c["code"], []) if t["name"] not in city_names]
+        if not txs or not dists or sum(x["dist"] in city_names for x in txs) <= len(txs) / 2:
+            return
+        if c["code"] not in self.owners:
+            self.owners[c["code"]] = citydist.road_owner(os.path.join(ROADS_DIR, c["code"], "roads"), dists)
+        citydist.fill(txs, city_names, dists, self.owners[c["code"]])
 
 
 def summarize(txs, total):
@@ -37,7 +57,7 @@ def summarize(txs, total):
 
 def season_summary_from_zip(z_bytes):
     """全國季檔 zip → {代碼: summarize(...)}，另回傳各縣市解析筆數。"""
-    out, counts = {}, {}
+    out, counts, fix = {}, {}, _CityFix()
     with zipfile.ZipFile(io.BytesIO(z_bytes)) as z:
         names = {n.split("/")[-1].lower(): n for n in z.namelist()}
         for c in COUNTIES:
@@ -49,6 +69,7 @@ def season_summary_from_zip(z_bytes):
                     text = z.read(member).decode("utf-8-sig", "replace")
                     txs.extend(prices.parse_csv_text(text, presale=(kind == "b")))
             txs = prices.dedupe(txs)
+            fix.apply(c, txs)
             counts[c["code"]] = len(txs)
             if txs:
                 out[c["code"]] = summarize(txs, c["short"])
@@ -57,7 +78,7 @@ def season_summary_from_zip(z_bytes):
 
 def season_summary_from_dir(path):
     """已展開的季檔資料夾（data/cache/plvr_tw/season_xxx）→ 同上。"""
-    out, counts = {}, {}
+    out, counts, fix = {}, {}, _CityFix()
     for c in COUNTIES:
         code = c["code"].lower()
         txs = []
@@ -67,6 +88,7 @@ def season_summary_from_dir(path):
                 with open(p, "rb") as f:
                     txs.extend(prices.parse_csv_text(f.read().decode("utf-8-sig", "replace"), presale=(kind == "b")))
         txs = prices.dedupe(txs)
+        fix.apply(c, txs)
         counts[c["code"]] = len(txs)
         if txs:
             out[c["code"]] = summarize(txs, c["short"])

@@ -4,6 +4,9 @@
     python tools/build_long.py --max 20     # 一次補齊
     python tools/build_long.py --no-fetch   # 只用已有的摘要重新產生 long.json
 
+摘要格式升級（core/longterm.VERSION 變大）時，舊版的季檔會在缺的季補完後重抓，
+不受 --max 限制、只受 --upgrade-minutes 時間上限（一季全國檔下載約 10 秒，一次就能全部升級）。
+
 已經在 data/cache/plvr_tw 裡的季檔直接用，不重抓。摘要存在 data/tw/long/<季別>.json（存回專案），
 原始季檔用完就丟，不佔快取空間。格式見 core/longterm.py。
 """
@@ -12,6 +15,7 @@ import datetime
 import json
 import os
 import sys
+import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -105,18 +109,27 @@ def write_web(today):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--max", type=int, default=4, help="這次最多下載幾季")
+    ap.add_argument("--upgrade-minutes", type=float, default=10, help="重抓舊格式摘要最多花幾分鐘")
     ap.add_argument("--no-fetch", action="store_true")
     ap.add_argument("--insecure", action="store_true")
     args = ap.parse_args()
     today = datetime.date.today()
     os.makedirs(LONG_DIR, exist_ok=True)
     want = wanted_seasons(today)
-    have = {f["season"] for f in longterm.load_season_files(LONG_DIR) if f.get("season")}     # 壞掉的檔案不算，會重抓
+    files = [f for f in longterm.load_season_files(LONG_DIR) if f.get("season")]
+    have = {f["season"] for f in files}     # 壞掉的檔案不算，會重抓
     missing = [s for s in want if s not in have]
-    fetched, failed, broken = 0, [], []
+    # 舊格式的摘要（例如新竹市、嘉義市還沒分區）：先照用，缺的補完後再重抓升級
+    old = [f["season"] for f in files if f["season"] in want and f.get("version", 1) < longterm.VERSION]
+    fetched, upgraded, failed, broken = 0, 0, [], []
+    t0 = time.time()
     if not args.no_fetch:
-        for name in missing:                       # 新的先補：近 3 年的漲跌會先出來
-            if fetched >= args.max:
+        for name in missing + sorted(old, reverse=True):          # 新的先補：近 3 年的漲跌會先出來
+            is_upgrade = name in old
+            if not is_upgrade and fetched >= args.max:
+                continue
+            if is_upgrade and time.time() - t0 > args.upgrade_minutes * 60:
+                print("升級舊格式摘要的時間到了，其餘下次再做", flush=True)
                 break
             try:
                 r = fetch_season(name, args.insecure)
@@ -132,11 +145,16 @@ def main():
             summ, counts, how = r
             tmp = os.path.join(LONG_DIR, name + ".json.tmp")      # 先寫暫存檔再改名：中途中斷也不會留下壞檔
             with open(tmp, "w", encoding="utf-8") as f:
-                json.dump({"season": name, "built": today.isoformat(), "counts": counts, "counties": summ},
+                json.dump({"season": name, "version": longterm.VERSION, "built": today.isoformat(), "counts": counts,
+                           "counties": summ},
                           f, ensure_ascii=False, separators=(",", ":"))
             os.replace(tmp, os.path.join(LONG_DIR, name + ".json"))
-            fetched += how == "download"
-            print("%s：%s，%d 筆" % (name, "快取" if how == "cache" else "下載", sum(counts.values())), flush=True)
+            if is_upgrade:
+                upgraded += 1
+            else:
+                fetched += how == "download"
+            print("%s：%s%s，%d 筆" % (name, "快取" if how == "cache" else "下載", "（升級格式）" if is_upgrade else "",
+                                     sum(counts.values())), flush=True)
     # 超過 5 年的舊摘要刪掉，專案不會越來越大
     for name in sorted(have - set(want)):
         os.remove(os.path.join(LONG_DIR, name + ".json"))
@@ -146,6 +164,9 @@ def main():
     left = [s for s in past if not os.path.exists(os.path.join(LONG_DIR, s + ".json"))]
     cur_note = "，本季 %s 還沒發布" % cur[0] if cur and not os.path.exists(os.path.join(LONG_DIR, cur[0] + ".json")) else ""
     print("季檔摘要：%d / %d 季%s%s" % (len(past) - len(left), len(past), "（還缺 %s）" % "、".join(left) if left else "", cur_note))
+    still_old = len(old) - upgraded
+    if old:
+        print("舊格式摘要升級：%d 季%s" % (upgraded, "，還有 %d 季下次再做" % still_old if still_old > 0 else "（全部完成）"))
     write_web(today)
     if failed:
         print("有 %d 季下載失敗：%s（下次更新再補）" % (len(failed), "、".join(failed)))
