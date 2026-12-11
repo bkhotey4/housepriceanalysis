@@ -888,13 +888,16 @@ export function youthSteps(rate = YOUTH_LOAN.rate) {
 // 青年安心成家購屋優惠貸款（新青安）：貸款上限 1,000 萬、最長 40 年、寬限期最長 5 年。
 // 利率是公股銀行一段式機動利率（政府補貼後）的參考值，會隨央行升降息調整，實際以承辦銀行公告為準。
 // 這裡的數字只是預設值：實際用的是 data/loan.json（每週情資更新時查證），啟動時由 setLoanTerms 覆寫。
-export const YOUTH_LOAN = { rate: 1.775, years: 40, grace: 5, cap: 1000,
+export const YOUTH_LOAN = { rate: 1.775, years: 40, grace: 5, cap: 1000, caps: { newlywed: 1200, kids: 1500 },
   steps: [{ from_year: 4, rate: 1.9 }, { from_year: 5, rate: 2.025 }, { from_year: 6, rate: 2.15 }, { from_year: 7, rate: 2.275 }] };
 // 政策期限（until，實際值以 data/loan.json 為準，目前延長到 2029-07-31）。過了期限畫面會提醒「以原方案條件試算」，
 // 預算反推也不再把新青安算進去；續辦方案確認後改 data/loan.json 的 youth（含 until）即可。
 export const YOUTH_POLICY = { name: "新青安", until: "2029-07-31", checked: "2026-11-02", source: "財政部、內政部國土管理署公告", note: "" };
 // 用台灣當地日期（toISOString 是 UTC，半夜到早上 8 點會差一天）
 export const localYmd = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+// 新青安的貸款額度分三種身分：一般 1,000 萬、新婚家庭 1,200 萬、育有未成年子女 1,500 萬（數字來自 data/loan.json）
+export const YOUTH_KINDS = [["general", "一般"], ["newlywed", "新婚家庭"], ["kids", "育有未成年子女"]];
+export const youthCapFor = kind => (kind && kind !== "general" && YOUTH_LOAN.caps[kind]) || YOUTH_LOAN.cap;
 export const youthExpired = (today = new Date()) => localYmd(today) > YOUTH_POLICY.until;
 // 一般房貸的參考條件（房貸試算的預設、超過新青安上限的部分）：本息平均攤還、沒有寬限期
 export const NORMAL_LOAN = { rate: 2.7, years: 30 };
@@ -911,6 +914,7 @@ export function setLoanTerms(d) {
   if (date(d.checked)) YOUTH_POLICY.checked = d.checked;
   if (typeof d.source === "string" && d.source) YOUTH_POLICY.source = d.source;
   if (typeof y.note === "string") YOUTH_POLICY.note = y.note;
+  if (y.caps && typeof y.caps === "object") YOUTH_LOAN.caps = { ...YOUTH_LOAN.caps, ...pick(y.caps, { newlywed: [1, 100000], kids: [1, 100000] }) };
   if (Array.isArray(y.steps)) YOUTH_LOAN.steps = y.steps.filter(s => s && ok(s.from_year, 2, 50) && ok(s.rate, 0, 15)).sort((a, b) => a.from_year - b.from_year);
   const t = d.tax;      // 稅費粗估用的假設值（每年查一次）
   if (t && typeof t === "object") {

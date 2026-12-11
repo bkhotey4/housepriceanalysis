@@ -165,6 +165,19 @@ class WebAppTest(unittest.TestCase):
         before = pg.inner_text("#loan-out")
         pg.fill("input[data-loan='rate']", "3"); pg.wait_for_timeout(100)
         self.assertNotEqual(pg.inner_text("#loan-out"), before)
+        # 新青安依身分選額度（一般 1,000／新婚 1,200／育兒 1,500 萬）：總價 2,000 萬自備 2 成，貸 1,600 萬，超過額度的部分跟著變
+        pg.click("#tab-body button[data-preset='youth']"); pg.wait_for_timeout(200)
+        pg.fill("input[data-loan='price']", "2000"); pg.fill("input[data-loan='down']", "20"); pg.wait_for_timeout(100)
+        self.assertIn("600 萬超過新青安額度 1,000 萬", pg.inner_text("#loan-out"))
+        pg.select_option("select[data-loan='youthKind']", "kids"); pg.wait_for_timeout(100)
+        self.assertIn("100 萬超過新青安額度 1,500 萬", pg.inner_text("#loan-out"))
+        self.assertEqual(pg.evaluate("__app.S.settings.loan.youthKind"), "kids")
+        pg.select_option("select[data-loan='youthKind']", "newlywed"); pg.wait_for_timeout(100)
+        self.assertIn("400 萬超過新青安額度 1,200 萬", pg.inner_text("#loan-out"))
+        self.assertEqual(pg.evaluate("[__app.L.youthCapFor('general'), __app.L.youthCapFor('newlywed'), __app.L.youthCapFor('kids'), __app.L.youthCapFor('x')]"),
+                         [1000, 1200, 1500, 1000])
+        pg.click("#tab-body button[data-preset='normal']"); pg.wait_for_timeout(200)
+        self.assertEqual(pg.locator("select[data-loan='youthKind']").count(), 0)
         # 合理價估算：用 JS 估一次，結果的區間要包住中間值；估價分頁顯示區間、比對的成交與開價判斷
         e = pg.evaluate("""() => __app.L.estimate(__app.D.txs, {dist: '善化區', cat: 'house', ping: 45, age: 10,
                             todayYm: __app.D.book.months[__app.D.book.months.length - 1]})""")
