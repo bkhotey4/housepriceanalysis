@@ -242,6 +242,11 @@ def check_loan(d):
     if pc is not None:
         if not isinstance(pc, dict) or not all((k == "default" or k in _COUNTY_KM or len(k) == 1) and _is_num(v) and 100 <= v <= 100000 for k, v in pc.items()):
             out.append("loan.json：youth.price_cap 應為 {縣市代碼或 default: 100～100000 的萬元}")
+    # 選填：新青安依身分的額度 {newlywed: 新婚家庭萬元, kids: 育有未成年子女萬元}
+    cp = y.get("caps") if isinstance(y, dict) else None
+    if cp is not None:
+        if not isinstance(cp, dict) or not all(k in ("newlywed", "kids") and _is_num(v) and 1 <= v <= 100000 for k, v in cp.items()):
+            out.append("loan.json：youth.caps 應為 {newlywed: 新婚家庭額度萬元, kids: 育兒家庭額度萬元}")
     # 選填：新青安利率調升表 [{from_year, rate}]、資格補充說明、稅費粗估假設
     st = y.get("steps") if isinstance(y, dict) else None
     if st is not None:

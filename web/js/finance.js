@@ -4,7 +4,7 @@ import { $, D, S, esc } from "./main.js";
 
 // ---- 房貸試算：總價預設帶入這一區的中位總價，其他條件記在這台裝置
 // 利率、年限用 getter：data/loan.json 載入後（L.setLoanTerms）才會是最新的參考值
-export const LOAN_DEFAULT = { price: "", down: 20, get rate() { return L.NORMAL_LOAN.rate; }, get years() { return L.NORMAL_LOAN.years; }, grace: 0, youth: false, auto: true };
+export const LOAN_DEFAULT = { price: "", down: 20, get rate() { return L.NORMAL_LOAN.rate; }, get years() { return L.NORMAL_LOAN.years; }, grace: 0, youth: false, youthKind: "general", auto: true };
 // auto：利率、年限、寬限期跟著程式裡的參考條件（政策或利率調整時自動更新）；使用者自己改過這三欄就不再自動帶入
 export function loanState() {
   const st = Object.assign({}, LOAN_DEFAULT, S.settings.loan || {});
@@ -41,10 +41,11 @@ const youthStepText = () => {
   return s.length ? `利率前 ${s[0].from_year - 1} 年 ${L.YOUTH_LOAN.rate}%，之後逐年調升，第 ${s[s.length - 1].from_year} 年起 ${s[s.length - 1].rate}%（試算已計入）；` : "";
 };
 export const youthLabel = () => L.youthExpired() ? `${L.YOUTH_POLICY.name}（原方案）` : L.YOUTH_POLICY.name;
-// 依目前的條件試算；選了「新青安」時，超過 1,000 萬的部分用一般房貸的利率與年限另外算
+// 依目前的條件試算；選了「新青安」時，超過額度（一般 1,000 萬、新婚 1,200 萬、育兒 1,500 萬）的部分用一般房貸的利率與年限另外算
+const youthCap = st => L.youthCapFor(st.youthKind);
 function loanCalc(st, price) {
   if (!price) return null;
-  if (st.youth) return L.mortgageCapped(price, +st.down, +st.rate, +st.years, +st.grace, L.YOUTH_LOAN.cap, LOAN_DEFAULT.rate, LOAN_DEFAULT.years, L.youthSteps(+st.rate));
+  if (st.youth) return L.mortgageCapped(price, +st.down, +st.rate, +st.years, +st.grace, youthCap(st), LOAN_DEFAULT.rate, LOAN_DEFAULT.years, L.youthSteps(+st.rate));
   return L.mortgage(price, +st.down, +st.rate, +st.years, +st.grace);
 }
 export function loanResult(median) {
@@ -53,7 +54,7 @@ export function loanResult(median) {
   if (!m) return `<p class="muted">輸入總價就能試算。</p>`;
   const yuan = v => Math.round(v).toLocaleString("zh-TW");
   let h = `<div class="summary">總價 ${L.fmtNum(price)} 萬：自備款 ${L.fmtNum(Math.round(m.down))} 萬、貸款 ${L.fmtNum(Math.round(m.loan))} 萬` +
-    (m.rest ? `（其中 ${L.fmtNum(Math.round(m.rest))} 萬超過新青安上限，以一般房貸 ${LOAN_DEFAULT.rate}%、${LOAN_DEFAULT.years} 年試算）` : "") + `<br>` +
+    (m.rest ? `（其中 ${L.fmtNum(Math.round(m.rest))} 萬超過新青安額度 ${L.fmtNum(youthCap(st))} 萬，以一般房貸 ${LOAN_DEFAULT.rate}%、${LOAN_DEFAULT.years} 年試算）` : "") + `<br>` +
     (m.graceMonthly ? `寬限期每月只繳利息 <b>${yuan(m.graceMonthly)}</b> 元起，之後` : "") + `每月約繳 <b>${yuan(m.monthly)}</b> 元` +
     (m.firstMonthly && Math.round(m.firstMonthly) !== Math.round(m.monthly) ? `（利率調升前約 ${yuan(m.firstMonthly)} 元）` : "") + `<br>` +
     `總利息約 ${L.fmtNum(Math.round(m.totalInterest))} 萬｜月付控制在收入三分之一，家庭月收入約需 ${yuan(m.income)} 元</div>`;
@@ -104,13 +105,17 @@ export function loanSection(median) {
   } else if (curPreset === "third") {
     policyNotice = `<p class="note">已套用央行信用管制「第 3 戶以上或高價住宅」限制：最高貸款 ${ltvText(thirdLtv)}（自備款 ${100 - thirdLtv}%）、無寬限期。</p>`;
   } else if (st.youth) {
-    policyNotice = youthNote();
+    // 額度依身分不同：選了就照那個額度算，超過的部分用一般房貸
+    const kind = L.YOUTH_KINDS.some(([k]) => k === st.youthKind) ? st.youthKind : "general";
+    policyNotice = `<div class="row loan-kind"><label class="loan-f"><span>身分</span><select data-loan="youthKind" aria-label="新青安申請身分">` +
+      L.YOUTH_KINDS.map(([k, label]) => `<option value="${k}"${k === kind ? " selected" : ""}>${label}（額度 ${L.fmtNum(L.youthCapFor(k))} 萬）</option>`).join("") +
+      `</select></label></div>` + youthNote();
   }
 
   return `<h3>房貸試算</h3><div class="row loan-presets">${preset("normal", "首購一般")}${preset("youth", youthLabel())}${preset("second", `第2戶(${ltvText(secondLtv)})`)}${preset("third", `第3戶(${ltvText(thirdLtv)})`)}</div>` + policyNotice +
     `<div class="loan">${num("price", "總價", 10, "萬", median ? String(Math.round(median)) : "")}${num("down", "自備款", 5, "%")}` +
     `${num("rate", "年利率", 0.05, "%")}${num("years", "年限", 5, "年")}${num("grace", "寬限期", 1, "年")}</div>` +
-    `<div id="loan-out">${loanResult(median)}</div><p class="muted">本息平均攤還的估算，總價空白就用這一區的中位總價。${youthLabel()}：貸款上限 ${L.fmtNum(L.YOUTH_LOAN.cap)} 萬、最長 ${L.YOUTH_LOAN.years} 年、寬限期最長 ${L.YOUTH_LOAN.grace} 年，限名下無自有住宅者${L.YOUTH_POLICY.note ? `（${esc(L.YOUTH_POLICY.note)}）` : ""}；${youthStepText()}` +
+    `<div id="loan-out">${loanResult(median)}</div><p class="muted">本息平均攤還的估算，總價空白就用這一區的中位總價。${youthLabel()}：貸款額度一般 ${L.fmtNum(L.YOUTH_LOAN.cap)} 萬、新婚家庭 ${L.fmtNum(L.youthCapFor("newlywed"))} 萬、育有未成年子女 ${L.fmtNum(L.youthCapFor("kids"))} 萬，最長 ${L.YOUTH_LOAN.years} 年、寬限期最長 ${L.YOUTH_LOAN.grace} 年，限名下無自有住宅者${L.YOUTH_POLICY.note ? `（${esc(L.YOUTH_POLICY.note)}）` : ""}；${youthStepText()}` +
     `利率是參考值（${L.YOUTH_POLICY.checked} 整理，一般房貸 ${L.NORMAL_LOAN.rate}%、${L.YOUTH_POLICY.name} ${L.YOUTH_LOAN.rate}%），會隨央行與銀行調整。` +
     `實際利率、成數、寬限期與申請資格以承辦銀行公告為準，這不是貸款建議。</p>`;
 }
@@ -191,7 +196,7 @@ export function rvbResult(name, median) {
   if (!price) return `<p class="muted">輸入總價就能比較。</p>`;
   if (!rent) return `<p class="muted">這一區沒有足夠的租金資料，請自己填同樣房子的月租。</p>`;
   const c = L.purchaseCosts(price, +st.down, costState());
-  const cap = st.youth ? { cap: L.YOUTH_LOAN.cap, restRate: LOAN_DEFAULT.rate, restYears: LOAN_DEFAULT.years, steps: L.youthSteps(+st.rate) } : {};
+  const cap = st.youth ? { cap: youthCap(st), restRate: LOAN_DEFAULT.rate, restYears: LOAN_DEFAULT.years, steps: L.youthSteps(+st.rate) } : {};
   const res = L.rentVsBuy({ price, down: +st.down, rate: +st.rate, loanYears: +st.years, grace: +st.grace, rent, cash: c.total, ...cap,
     years: +rv.years, g: +rv.g, rg: +rv.rg, inv: +rv.inv, hold: +rv.hold, sell: +rv.sell });
   if (!res) return `<p class="muted">條件不完整。</p>`;

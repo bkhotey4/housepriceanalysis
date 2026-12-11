@@ -592,3 +592,5 @@ svg.agebar { width: 100%; height: auto; margin: 2px 0 4px; }
 .fit-pros, .fit-cons { margin: 4px 0 0; padding-left: 1.2em; font-size: 0.86rem; }
 .fit-pros li::marker { content: "✓ "; color: #1e8a4c; }
 .fit-cons li::marker { content: "! "; color: var(--up); }
+.loan-kind { margin: 2px 0 4px; }
+.loan-kind .loan-f select { padding: 5px 6px; border: 1px solid var(--line); border-radius: 6px; font-size: 14px; max-width: 100%; }
