@@ -1,6 +1,6 @@
 {
-"through": "20261210",
-"last_ok": "20261210",
+"through": "20261211",
+"last_ok": "20261211",
 "missing": [],
 "pending": [
 {
@@ -30,6 +30,54 @@
 }
 ],
 "items": [
+{
+"key": "3.79.11|1150612C0077",
+"title": "臺北市中正區弘道國民中學校舍新建工程（第一期）統包工程",
+"unit": "臺北市政府工務局",
+"county": "A",
+"district": "中正區",
+"stage": "新建工程",
+"works": true,
+"status": "招標中",
+"first": "20261028",
+"last": "20261211",
+"budget_wan": 125192.2,
+"award_wan": null,
+"winner": "",
+"url": "https://pcc-api.openfun.app/index/case/3.79.11/1150612C0077/20261211/TIQ-1-71194116"
+},
+{
+"key": "A.51.4|1150102001",
+"title": "屏東榮民總醫院第二、三期土地開發整體規劃暨環境影響評估及出流管制計畫書委託技術服務",
+"unit": "屏東榮民總醫院",
+"county": "T",
+"district": "屏東市",
+"stage": "可行性評估",
+"works": false,
+"status": "已決標",
+"first": "20261015",
+"last": "20261211",
+"budget_wan": 1980.0,
+"award_wan": 1970.0,
+"winner": "美商傑明工程顧問股份有限公司台灣分公司",
+"url": "https://pcc-api.openfun.app/index/case/A.51.4/1150102001-1/20261211/BDM-1-71361980"
+},
+{
+"key": "3.97|115G1211A",
+"title": "高雄環狀輕軌增購列車統包工程",
+"unit": "高雄市政府",
+"county": "E",
+"district": "",
+"stage": "新建工程",
+"works": true,
+"status": "招標中",
+"first": "20261211",
+"last": "20261211",
+"budget_wan": 646700.0,
+"award_wan": null,
+"winner": "",
+"url": "https://pcc-api.openfun.app/index/case/3.97/115G1211A/20261211/TIQ-1-71193886"
+},
 {
 "key": "3.71.5.24|RRPF0101",
 "title": "北竿資源循環園區一期新建統包工程",
@@ -1807,22 +1855,6 @@
 "url": "https://pcc-api.openfun.app/index/case/3.76.45/115150B/20261028/BDM-1-71314578"
 },
 {
-"key": "3.79.11|1150612C0077",
-"title": "臺北市中正區弘道國民中學校舍新建工程（第一期）統包工程",
-"unit": "臺北市政府工務局",
-"county": "A",
-"district": "中正區",
-"stage": "新建工程",
-"works": true,
-"status": "招標中",
-"first": "20261028",
-"last": "20261028",
-"budget_wan": 125192.2,
-"award_wan": null,
-"winner": "",
-"url": "https://pcc-api.openfun.app/index/case/3.79.11/1150612C0077/20261028/TIQ-1-71144996"
-},
-{
 "key": "3.76.45.66|115-1-2",
 "title": "苗栗縣三灣鄉生命紀念園區統包工程",
 "unit": "苗栗縣三灣鄉公所",
@@ -2173,22 +2205,6 @@
 "award_wan": 453.6,
 "winner": "藝術空間工作室",
 "url": "https://pcc-api.openfun.app/index/case/A.21.100.51/TBC-1150401/20261015/BDM-1-71306354"
-},
-{
-"key": "A.51.4|1150102001",
-"title": "屏東榮民總醫院第二、三期土地開發整體規劃暨環境影響評估及出流管制計畫書委託技術服務",
-"unit": "屏東榮民總醫院",
-"county": "T",
-"district": "屏東市",
-"stage": "可行性評估",
-"works": false,
-"status": "招標中",
-"first": "20261015",
-"last": "20261015",
-"budget_wan": 1980.0,
-"award_wan": null,
-"winner": "",
-"url": "https://pcc-api.openfun.app/index/case/A.51.4/1150102001-1/20261015/TIQ-3-71136006"
 },
 {
 "key": "3.76.42|TRSL115049",
