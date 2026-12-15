@@ -2,6 +2,8 @@
 
 每週一的雲端排程（tools/routine_prompt.md）跑完會在 data/update_log/ 寫一份 YYYY-MM-DD*.md 紀錄。
 最新一份紀錄距今（台灣日期）超過 7 天，代表排程至少漏跑一週（例如 2026-11-23 那週就沒跑，當時沒人發現）。
+紀錄裡有 BLOCKED_MARK（排程的網路被擋、什麼都沒查到）的不算有更新，例如 2026-12-14 那次：
+排程有跑、也寫了紀錄，但環境的網路設定擋掉所有台灣網站，一筆資料都沒更新。
 
     python tools/check_intel_fresh.py              # 只檢查：過期就印出「[提醒] …」（tools/ci.sh 用，會寫進 logs/ci/latest.md）
     python tools/check_intel_fresh.py --issue      # 過期就在 GitHub 開 Issue（或在已開的那張留言）；恢復更新就自動關掉
@@ -23,15 +25,24 @@ ISSUE_TITLE = "自動回報：每週情資排程漏跑"
 LABEL = "情資漏跑"   # 和資料更新的「自動回報」分開：資料更新的提醒不會留言到這張，這張自動關閉也不會關到別張
 TW = datetime.timezone(datetime.timedelta(hours=8))
 _DATE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})")
+BLOCKED_MARK = "<!-- 網路被擋 -->"   # tools/routine_prompt.md 第 7 步：來源幾乎都被擋時寫在紀錄第一行
 
 
-def latest_log_date(log_dir=LOG_DIR):
-    """data/update_log/ 裡檔名開頭日期最新的一天；沒有任何紀錄就回傳 None。"""
-    best = None
+def _blocked(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return BLOCKED_MARK in f.read()
+    except OSError:
+        return False
+
+
+def _log_dates(log_dir):
+    """{日期: 那天的紀錄是否全部都是網路被擋}。同一天有多份紀錄時，只要一份不是被擋就算有更新。"""
+    days = {}
     try:
         names = os.listdir(log_dir)
     except OSError:
-        return None
+        return days
     for name in names:
         m = _DATE.match(name)
         if not m or not name.endswith(".md"):
@@ -40,9 +51,21 @@ def latest_log_date(log_dir=LOG_DIR):
             d = datetime.date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
         except ValueError:
             continue
-        if best is None or d > best:
-            best = d
-    return best
+        blocked = _blocked(os.path.join(log_dir, name))
+        days[d] = days.get(d, True) and blocked
+    return days
+
+
+def latest_log_date(log_dir=LOG_DIR):
+    """data/update_log/ 裡檔名開頭日期最新、且不是網路被擋的一天；沒有就回傳 None。"""
+    ok = [d for d, blocked in _log_dates(log_dir).items() if not blocked]
+    return max(ok) if ok else None
+
+
+def latest_blocked_date(log_dir=LOG_DIR):
+    """最新一份「網路被擋」紀錄的日期（比最新有效紀錄還新才有意義）；沒有就回傳 None。"""
+    bad = [d for d, blocked in _log_dates(log_dir).items() if blocked]
+    return max(bad) if bad else None
 
 
 def check(today, log_dir=LOG_DIR, max_days=MAX_DAYS):
@@ -52,6 +75,11 @@ def check(today, log_dir=LOG_DIR, max_days=MAX_DAYS):
         return True, None, None, "[提醒] 每週情資：data/update_log/ 沒有任何更新紀錄，雲端排程可能沒有在跑"
     days = (today - last).days
     if days > max_days:
+        blocked = latest_blocked_date(log_dir)
+        if blocked and blocked > last:
+            return True, last, days, ("[提醒] 每週情資已 %d 天沒有更新（最新有效紀錄 %s）：%s 那次排程有跑，但網路被擋、"
+                                      "什麼都沒查到。請到 claude.ai/code 的排程頁面，把排程的雲端環境改成可以連台灣新聞、"
+                                      "銀行與政府網站的網路設定" % (days, last.isoformat(), blocked.isoformat()))
         return True, last, days, ("[提醒] 每週情資已 %d 天沒有更新（最新紀錄 %s），每週一的雲端排程可能漏跑，"
                                   "請到 claude.ai/code 的排程頁面看執行紀錄" % (days, last.isoformat()))
     return False, last, days, "每週情資正常：最新紀錄 %s（%d 天前）" % (last.isoformat(), days)
