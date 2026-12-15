@@ -48,6 +48,32 @@ class IntelFreshTest(unittest.TestCase):
         self.assertFalse(cf.check(D(2026, 12, 1), self.tmp)[0])          # 隔天
         self.assertFalse(cf.check(D(2026, 12, 7), self.tmp)[0])          # 剛好 7 天（週一排程還沒跑完）不提醒
 
+    def write(self, name, text):
+        with open(os.path.join(self.tmp, name), "w", encoding="utf-8") as f:
+            f.write(text)
+
+    def test_blocked_run_does_not_count(self):
+        # 實際情況：12-14 排程有跑、寫了紀錄，但網路被擋、一筆都沒更新
+        self.touch("2026-12-07.md")
+        self.write("2026-12-14.md", cf.BLOCKED_MARK + "\n# 每週情資更新紀錄\n本週無變動")
+        self.assertEqual(cf.latest_log_date(self.tmp), D(2026, 12, 7))
+        self.assertFalse(cf.check(D(2026, 12, 14), self.tmp)[0])          # 剛好 7 天
+        stale, last, days, text = cf.check(D(2026, 12, 15), self.tmp)
+        self.assertTrue(stale)
+        self.assertEqual((last, days), (D(2026, 12, 7), 8))
+        self.assertIn("網路被擋", text)
+        self.assertIn("2026-12-14", text)
+
+    def test_blocked_and_good_same_day_counts(self):
+        self.write("2026-12-14.md", cf.BLOCKED_MARK + "\n第一次")
+        self.write("2026-12-14_補充.md", "補跑成功")
+        self.assertEqual(cf.latest_log_date(self.tmp), D(2026, 12, 14))
+
+    def test_only_blocked_logs(self):
+        self.write("2026-12-14.md", cf.BLOCKED_MARK)
+        self.assertIsNone(cf.latest_log_date(self.tmp))
+        self.assertTrue(cf.check(D(2026, 12, 15), self.tmp)[0])
+
     def test_empty_or_missing_dir(self):
         self.assertTrue(cf.check(D(2026, 12, 1), self.tmp)[0])
         self.assertTrue(cf.check(D(2026, 12, 1), os.path.join(self.tmp, "nope"))[0])
