@@ -1,6 +1,6 @@
 {
-"through": "20261214",
-"last_ok": "20261214",
+"through": "20261215",
+"last_ok": "20261215",
 "missing": [],
 "pending": [
 {
@@ -30,6 +30,54 @@
 }
 ],
 "items": [
+{
+"key": "3.76.54|115190830818",
+"title": "臺東縣政府委任處理「臺東市新生路停五立體停車場統包工程」履約爭議仲裁委託專業服務案",
+"unit": "臺東縣政府",
+"county": "V",
+"district": "台東市",
+"stage": "新建工程",
+"works": false,
+"status": "招標中",
+"first": "20261215",
+"last": "20261215",
+"budget_wan": 200.0,
+"award_wan": null,
+"winner": "",
+"url": "https://pcc-api.openfun.app/index/case/3.76.54/115190830818/20261215/TIQ-3-71198098"
+},
+{
+"key": "3.79.62|B15A05399",
+"title": "台北捷運文湖線系統重置工程可行性評估委託技術服務",
+"unit": "臺北大眾捷運股份有限公司",
+"county": "A",
+"district": "",
+"stage": "可行性評估",
+"works": false,
+"status": "招標中",
+"first": "20261215",
+"last": "20261215",
+"budget_wan": 6000.0,
+"award_wan": null,
+"winner": "",
+"url": "https://pcc-api.openfun.app/index/case/3.79.62/B15A05399/20261215/TIQ-3-71198340"
+},
+{
+"key": "3.82.28|1151210RFI",
+"title": "新北市新店區復興段停車場及青年社會住宅新建統包工程",
+"unit": "新北市政府城鄉發展局",
+"county": "F",
+"district": "新店區",
+"stage": "新建工程",
+"works": true,
+"status": "招標中",
+"first": "20261215",
+"last": "20261215",
+"budget_wan": 143755.8,
+"award_wan": null,
+"winner": "",
+"url": "https://pcc-api.openfun.app/index/case/3.82.28/1151210RFI/20261215/DTG-1-70018004"
+},
 {
 "key": "3.76.53|A060-1151202",
 "title": "屏東縣政府所屬機關里港聯合辦公大樓興建工程",
