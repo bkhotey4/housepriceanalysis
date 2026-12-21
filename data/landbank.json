@@ -1,5 +1,5 @@
 {
- "as_of": "2026-12-07",
+ "as_of": "2026-12-21",
  "note": "建商、開發商取得土地（購地、合建、都更、標售得標、地上權）的公開紀錄。每週雲端排程從公開資訊觀測站重大訊息、各縣市標售公告與新聞整理；每筆都附來源。",
  "items": [
   {
@@ -1605,6 +1605,74 @@
      "title": "高雄輕軌首宗聯開招商案 C34 五權國小站評選結果出爐，冠德建設獲選最優申請人",
      "url": "https://mtbu.kcg.gov.tw/Activities/C002100?CategoryID=ee7b8b6d-03c0-4e8f-b133-e0a7c97fa933&id=ffcd4661-1dbb-453d-816e-7521d54e42bf&PageType=1",
      "date": "2026-12-01"
+    }
+   ]
+  },
+  {
+   "developer": "皇普建設",
+   "county": "H",
+   "district": "楊梅區",
+   "location": "草湳坡段草湳坡小段 19 地號",
+   "date": "2026-12-18",
+   "deal": "營造承攬",
+   "contractor": "築遠營造（皇普子公司）",
+   "status": "已取得建照",
+   "area_ping": null,
+   "amount_wan": 148164,
+   "plan": "皇普共同投資興建案新建工程承攬合約，總價 14.82 億元（含稅），皇普依共同投資契約負擔 40%（約 5.93 億元）；用途與規模公告未載，status 依承攬契約慣例填已取得建照",
+   "lat": null,
+   "lng": null,
+   "confidence": "高",
+   "sources": [
+    {
+     "title": "【公告】皇普共同投資案桃園市楊梅區草湳坡段草湳坡小段19地號之工程承攬合約（公開資訊觀測站，Yahoo 股市轉載）",
+     "url": "https://tw.stock.yahoo.com/news/%E5%85%AC%E5%91%8A-%E7%9A%87%E6%99%AE%E5%85%B1%E5%90%8C%E6%8A%95%E8%B3%87%E6%A1%88%E6%A1%83%E5%9C%92%E5%B8%82%E6%A5%8A%E6%A2%85%E5%8D%80%E8%8D%89%E6%B9%B3%E5%9D%A1%E6%AE%B5%E8%8D%89%E6%B9%B3%E5%9D%A1%E5%B0%8F%E6%AE%B519%E5%9C%B0%E8%99%9F%E4%B9%8B%E5%B7%A5%E7%A8%8B%E6%89%BF%E6%94%AC%E5%90%88%E7%B4%84-100909107.html",
+     "date": "2026-12-18"
+    }
+   ]
+  },
+  {
+   "developer": "智邦科技",
+   "county": "J",
+   "district": "竹北市",
+   "location": "國際AI智慧園區 產業專區二",
+   "date": "2026-12-11",
+   "deal": "營造承攬",
+   "contractor": "旭源營造",
+   "status": "已取得建照",
+   "area_ping": null,
+   "amount_wan": 582800,
+   "plan": "興建商辦大樓（租地委建），合約 58.28 億元；樓層與樓地板面積公告未載，status 依承攬契約慣例填已取得建照",
+   "lat": null,
+   "lng": null,
+   "confidence": "高",
+   "sources": [
+    {
+     "title": "【公告】智邦於新竹縣「國際AI智慧園區」產業專區二興建商辦大樓-簽訂工程承攬合約（公開資訊觀測站，Yahoo 股市轉載）",
+     "url": "https://tw.stock.yahoo.com/news/%E5%85%AC%E5%91%8A-%E6%99%BA%E9%82%A6%E6%96%BC%E6%96%B0%E7%AB%B9%E7%B8%A3-%E5%9C%8B%E9%9A%9Bai%E6%99%BA%E6%85%A7%E5%9C%92%E5%8D%80-%E7%94%A2%E6%A5%AD%E5%B0%88%E5%8D%80%E4%BA%8C%E8%88%88%E5%BB%BA%E5%95%86%E8%BE%A6%E5%A4%A7%E6%A8%93-%E7%B0%BD%E8%A8%82%E5%B7%A5%E7%A8%8B%E6%89%BF%E6%94%AC%E5%90%88%E7%B4%84-092431765.html",
+     "date": "2026-12-11"
+    }
+   ]
+  },
+  {
+   "developer": "台灣人壽、達麗建設",
+   "county": "A",
+   "district": "信義區",
+   "location": "信義犁和公辦都更案（六張犁）",
+   "date": "2026-11",
+   "deal": "都更",
+   "status": "規劃中",
+   "area_ping": 6890.95,
+   "amount_wan": 3360000,
+   "plan": "最優申請人，預估總投資 336 億元，6 棟建物（社會住宅、北醫智慧健康社區、飯店式管理商務住宅、樂齡養生宅、全齡健康宅），預計 2027 年初簽約、2036 年完工",
+   "lat": null,
+   "lng": null,
+   "confidence": "中",
+   "sources": [
+    {
+     "title": "壽險一出手就砸336億元 拿下最大宗公辦都更案「信義犁和案」（自由財經）",
+     "url": "https://ec.ltn.com.tw/article/breakingnews/5653739",
+     "date": "2026-11-26"
     }
    ]
   }
