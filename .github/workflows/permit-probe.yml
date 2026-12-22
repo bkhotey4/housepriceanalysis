@@ -1,0 +1,17 @@
+# 暫時的：確認 GitHub Actions 連不連得到各縣市建照開放資料（確認完就刪）
+name: 建照來源測試
+on:
+  push:
+    branches: [graph/project-thread-m5429r]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python tools/probe_permits.py
