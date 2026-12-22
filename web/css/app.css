@@ -478,6 +478,7 @@ table.list.cost tr.total td { font-weight: 700; border-top: 2px solid var(--line
 
 .loan-presets { margin: 2px 0 6px; }
 .loan-cmp th .muted { font-weight: 400; font-size: 0.75rem; }
+.loan-hike td div { font-size: 0.75rem; }
 .dist { width: 100%; height: auto; display: block; margin: 2px 0 4px; }
 
 /* 深色模式：淺色底的小標籤改成深色底 */

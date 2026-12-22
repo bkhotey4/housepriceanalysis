@@ -165,6 +165,12 @@ class WebAppTest(unittest.TestCase):
         before = pg.inner_text("#loan-out")
         pg.fill("input[data-loan='rate']", "3"); pg.wait_for_timeout(100)
         self.assertNotEqual(pg.inner_text("#loan-out"), before)
+        # 升息試算：每一列的月付和 prices.monthly_payment 用升息後利率算的一樣（總價 1,000 萬、貸 5 成）
+        pg.fill("input[data-loan='price']", "1000"); pg.wait_for_timeout(100)
+        cells = "els => els.map(e => e.firstChild.textContent)"
+        self.assertEqual(pg.eval_on_selector_all(".loan-hike tbody td:nth-child(2)", cells),
+                         ["{:,.0f}".format(prices.monthly_payment(500, 3 + h, 30)) for h in (0, 0.125, 0.25, 0.5, 1)])
+        self.assertEqual(pg.locator(".loan-hike th").count(), 3)         # 沒有寬限期：不列寬限期月付
         # 新青安依身分選額度（一般 1,000／新婚 1,200／育兒 1,500 萬）：總價 2,000 萬自備 2 成，貸 1,600 萬，超過額度的部分跟著變
         pg.click("#tab-body button[data-preset='youth']"); pg.wait_for_timeout(200)
         pg.fill("input[data-loan='price']", "2000"); pg.fill("input[data-loan='down']", "20"); pg.wait_for_timeout(100)
@@ -174,6 +180,11 @@ class WebAppTest(unittest.TestCase):
         self.assertEqual(pg.evaluate("__app.S.settings.loan.youthKind"), "kids")
         pg.select_option("select[data-loan='youthKind']", "newlywed"); pg.wait_for_timeout(100)
         self.assertIn("400 萬超過新青安額度 1,200 萬", pg.inner_text("#loan-out"))
+        # 新青安升息：寬限期內只繳利息，超過額度的一般房貸也一起升息（貸 1,600 萬，額度 1,200 萬＋一般房貸 400 萬）
+        terms = pg.evaluate("[__app.L.YOUTH_LOAN.rate, __app.L.NORMAL_LOAN.rate, __app.L.NORMAL_LOAN.years]")
+        self.assertEqual(pg.eval_on_selector_all(".loan-hike tbody td:nth-child(2)", cells),
+                         ["{:,.0f}".format(1200 * 10000 * (terms[0] + h) / 1200 + prices.monthly_payment(400, terms[1] + h, terms[2]))
+                          for h in (0, 0.125, 0.25, 0.5, 1)])
         self.assertEqual(pg.evaluate("[__app.L.youthCapFor('general'), __app.L.youthCapFor('newlywed'), __app.L.youthCapFor('kids'), __app.L.youthCapFor('x')]"),
                          [1000, 1200, 1500, 1000])
         pg.click("#tab-body button[data-preset='normal']"); pg.wait_for_timeout(200)

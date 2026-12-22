@@ -43,10 +43,29 @@ const youthStepText = () => {
 export const youthLabel = () => L.youthExpired() ? `${L.YOUTH_POLICY.name}（原方案）` : L.YOUTH_POLICY.name;
 // 依目前的條件試算；選了「新青安」時，超過額度（一般 1,000 萬、新婚 1,200 萬、育兒 1,500 萬）的部分用一般房貸的利率與年限另外算
 const youthCap = st => L.youthCapFor(st.youthKind);
-function loanCalc(st, price) {
+// hike：升息試算用，所有利率（含新青安各段、超過額度的一般房貸）一起加幾個百分點
+function loanCalc(st, price, hike = 0) {
   if (!price) return null;
-  if (st.youth) return L.mortgageCapped(price, +st.down, +st.rate, +st.years, +st.grace, youthCap(st), LOAN_DEFAULT.rate, LOAN_DEFAULT.years, L.youthSteps(+st.rate));
-  return L.mortgage(price, +st.down, +st.rate, +st.years, +st.grace);
+  const rate = +st.rate + hike;
+  if (st.youth) return L.mortgageCapped(price, +st.down, rate, +st.years, +st.grace, youthCap(st), LOAN_DEFAULT.rate + hike, LOAN_DEFAULT.years, L.youthSteps(rate));
+  return L.mortgage(price, +st.down, rate, +st.years, +st.grace);
+}
+// ---- 升息試算：利率比現在高半碼、1 碼、2 碼、4 碼時，月付與總利息各多多少（1 碼＝0.25 個百分點）
+const RATE_HIKES = [[0.125, "半碼"], [0.25, "1 碼"], [0.5, "2 碼"], [1, "4 碼"]];
+function hikeTable(st, price, base) {
+  const yuan = v => Math.round(v).toLocaleString("zh-TW"), fmtWan = v => L.fmtNum(Math.round(v));
+  const rateText = h => `${+(+st.rate + h).toFixed(3)}%${st.youth && L.YOUTH_LOAN.steps.length ? " 起" : ""}`;
+  // 差額用顯示出來的整數相減，才不會和表上的數字差 1
+  const cell = (v, b, fmt) => `<td class="r">${fmt(v)}${v === b ? "" : `<div class="up">+${fmt(Math.round(v) - Math.round(b))}</div>`}</td>`;
+  const row = (name, h, m) => `<tr><td>${name}<div class="muted">${rateText(h)}</div></td>` +
+    (base.graceMonthly ? cell(m.graceMonthly, base.graceMonthly, yuan) : "") + cell(m.monthly, base.monthly, yuan) + cell(m.totalInterest, base.totalInterest, fmtWan) + `</tr>`;
+  const rows = RATE_HIKES.map(([h, name]) => ({ h, name, m: loanCalc(st, price, h) }));
+  const two = rows.find(r => r.h === 0.5).m, more = Math.round(two.monthly) - Math.round(base.monthly);
+  return `<h4>升息試算：利率再升，每月多繳多少</h4>` +
+    `<p>利率升 2 碼（0.5 個百分點）時，${base.graceMonthly ? "寬限期結束後" : ""}每月多繳 <b class="up">${yuan(more)}</b> 元、一年多 ${yuan(more * 12)} 元，家庭月收入約需 ${yuan(two.income)} 元。</p>` +
+    `<table class="list loan-hike"><thead><tr><th>利率</th>${base.graceMonthly ? `<th class="r">寬限期月付</th>` : ""}<th class="r">${base.graceMonthly ? "攤還期月付" : "月付"}</th><th class="r">總利息（萬）</th></tr></thead><tbody>` +
+    row("目前", 0, base) + rows.map(r => row(`升${r.name.replace(/^\d/, " $&")}`, r.h, r.m)).join("") + `</tbody></table>` +
+    `<p class="muted">假設從第一個月起就用升息後的利率繳到期滿；1 碼是 0.25 個百分點。已經在繳一般房貸的人，總價填剩餘本金、自備款填 0、年利率填現在的利率、年限填剩餘年數，就能看自己的月付會多多少。</p>`;
 }
 export function loanResult(median) {
   const st = loanState(), price = +st.price || median;
@@ -72,7 +91,7 @@ export function loanResult(median) {
       `<tr><td>總利息（萬）</td><td class="r">${L.fmtNum(Math.round(a.totalInterest))}</td><td class="r">${L.fmtNum(Math.round(b.totalInterest))}</td></tr></tbody></table>` +
       `<p class="muted">新青安${diff > 0 ? `年限較長、加上寬限期，總利息反而多約 ${L.fmtNum(diff)} 萬` : `總利息少約 ${L.fmtNum(-diff)} 萬`}；寬限期結束後月付會明顯變高，要先確認那時繳得起。</p>`;
   }
-  return h + loanRuleNotes(st, price);
+  return h + hikeTable(st, price, m) + loanRuleNotes(st, price);
 }
 // 貸款成數：loan.json 存的是百分比（70 → 7 成）
 const ltvText = v => v % 10 === 0 ? `${v / 10} 成` : `${v}%`;
