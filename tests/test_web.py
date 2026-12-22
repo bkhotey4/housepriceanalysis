@@ -872,6 +872,13 @@ def _make_tw_fixture(root):
              for i, (d, sec, z, zt) in enumerate([("大安區", "龍泉段", "R", "住宅區"), ("大安區", "龍泉段", "R", "住宅區"),
                                                   ("大安區", "龍泉段", "C", "商業區"), ("信義區", "三張犁段", "A", "農業區")])]
     export_tw._dump("A/land.json", landmod.build_land_book(lands, [t["name"] for t in towns], "2026-08", "台北市"))
+    # 建照：大安區一件、沒寫行政區一件；購地紀錄自動比對到預售屋備查
+    export_tw._dump("A/permits.json", {"kind": "建造執照", "url": "https://example.com/p", "built": "2026-11-11", "fetched": "2026-11-11", "latest": "2026-10-20",
+                    "rows": [["大安區", "2026-10-20", "115建字第1號", "測試建設股份有限公司", 88, 15, 4, 5200.5, "H2集合住宅", "龍泉段100", 2, 0],
+                             ["", "2026-09-01", "115建字第2號", "別家建設有限公司", 12, 7, 1, 600, "H2集合住宅", "某某段5", 1, 1]]})
+    export_tw._dump("landprogress.json", {"built": "2026-11-11", "items": [
+        {"county": "A", "developer": "測試建設", "location": "大安區龍泉段", "status": "預售中", "level": "中", "date": "2026-10-25",
+         "title": "內政部預售屋建案備查 測試之丘", "owner": "測試建設股份有限公司", "units": 88, "url": "https://example.com/b"}]})
     with open(os.path.join(web, "data", "landbank.json"), "w", encoding="utf-8") as f:
         json.dump({"as_of": "2026-10-30", "items": [{"developer": "測試建設", "county": "A", "district": "大安區", "location": "大安區龍泉段",
                    "date": "2026-06-30", "deal": "購地", "status": "取得土地", "area_ping": 1200, "amount_wan": 180000, "plan": "規劃住宅大樓",
@@ -1058,6 +1065,9 @@ class TaiwanWebTest(unittest.TestCase):
         body = pg.inner_text("#tab-body")
         self.assertIn("大面積土地成交", body); self.assertIn("大安區", body)
         self.assertIn("預售屋建案報備", body)
+        self.assertIn("新核發的建照", body); self.assertIn("115建字第2號", body); self.assertIn("變更設計", body)
+        pg.wait_for_function("__app.D.landprogress"); pg.wait_for_timeout(100)
+        self.assertIn("可能預售中", pg.inner_text("#tab-body")); self.assertIn("測試之丘", pg.inner_text("#tab-body"))   # 只有同地段、同建商：寫「可能」
         self.assertNotIn("信義區", body.split("大面積土地成交")[1].split("建商購地紀錄")[0])   # 預設只看住宅＋商業區，信義區的農地不列
         pg.click("button[data-act='landf'][data-v='all']"); pg.wait_for_timeout(100)
         self.assertIn("信義區", pg.inner_text("#tab-body"))
@@ -1067,6 +1077,7 @@ class TaiwanWebTest(unittest.TestCase):
         if pg.evaluate("__app.S.tab") != "land":
             pg.evaluate("__app.openTab('land')"); pg.wait_for_timeout(200)
         body = pg.inner_text("#tab-body")
+        self.assertIn("115建字第1號", body); self.assertNotIn("115建字第2號", body); self.assertIn("另有 1 件原始資料沒寫行政區", body)
         self.assertIn("龍泉段", body); self.assertIn("同段 3 筆", body); self.assertIn("測試建設", body)
         pg.evaluate("__app.selectDistrict('中正區')"); pg.evaluate("__app.openTab('land')"); pg.wait_for_timeout(200)
         self.assertNotIn("測試建設", pg.inner_text("#tab-body"))

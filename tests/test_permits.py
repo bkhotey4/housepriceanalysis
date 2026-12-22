@@ -95,6 +95,25 @@ class PermitsTest(unittest.TestCase):
         self.assertEqual(self.link(deal(), kind="使用執照"), ("高", "完工"))
         self.assertIsNone(self.link(deal(status="取消")))
 
+    def test_buildcase_cases(self):
+        """備查沒有地號清單時改看坐落街道；新竹市只寫市名時，行政區當成不知道"""
+        import zipfile
+        from core import plvr_tw
+        head = ",".join(["鄉鎮市區"] + ["x"] * 14) + "\n"
+        row = "新竹市,甲案,光武段1100-2地號,測試建設股份有限公司,60,住宅區,住家用,鋼筋混凝土造,1151001,,,1150801,(115)字第1號,,\n"
+        tmp, old = tempfile.mkdtemp(), plvr_tw.CACHE
+        plvr_tw.CACHE = tmp
+        try:
+            with zipfile.ZipFile(os.path.join(tmp, "buildcase.zip"), "w") as z:
+                z.writestr("o_lvr_buildcase.csv", head + row)
+                z.writestr("o_lvr_buildingland.csv", "編號,土地位置\n")
+            cases = build_permits.buildcase_cases()
+            self.assertEqual((cases["O"][0]["dist"], cases["O"][0]["sites"]), ("", [("光武段", "1100", "2")]))
+            self.assertEqual(permits.link([deal()], cases, LAND_STATUS)[0]["status"], "預售中")
+        finally:
+            plvr_tw.CACHE = old
+            shutil.rmtree(tmp, ignore_errors=True)
+
     def test_update_falls_back(self):
         tmp, old = tempfile.mkdtemp(), (build_permits.STATE, plvr.fetch)
         build_permits.STATE = tmp

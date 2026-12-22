@@ -1,7 +1,7 @@
 """建照開放資料與建商案件進度。
 
     python tools/build_permits.py                     # GitHub Actions 連得到的縣市（新竹市、新北市）
-    python tools/build_permits.py --only H,B,E,G      # 其他用同一套建管系統的縣市；這些網站只接受台灣的連線，要在台灣的電腦上執行
+    python tools/build_permits.py --only H,B,E,G      # 其他用同一套建管系統的縣市：從 GitHub 連不到，要在台灣的電腦上試
 
 整理結果存在 data/tw/permits/<代碼>.json（存回專案；抓不到時沿用上次的），網頁用的是 web/data/tw/<代碼>/permits.json。
 再拿建照、使用執照和預售屋備查（tools/build_buildcase.py 下載的 zip）比對 data/landbank.json，
@@ -146,9 +146,11 @@ def buildcase_cases():
                     continue
                 lands = buildcase.parse_lands(z.read(b).decode("utf-8-sig", "replace")) if b else {}
                 for x in buildcase.parse_cases(z.read(a).decode("utf-8-sig", "replace"))[0]:
-                    sites = [s for t in lands.get(x["id"], []) for s in permits.sites_of(t)]
+                    # 約四成建案沒有地號清單，有些把地號寫在坐落街道（「湖前段11地號」）
+                    sites = [s for t in lands.get(x["id"]) or [x["street"]] for s in permits.sites_of(t)]
+                    dist = "" if x["dist"] in (c["name"], c["short"]) else x["dist"]      # 新竹市、嘉義市只寫市名：當成不知道哪一區
                     out.setdefault(c["code"], []).append({
-                        "kind": "預售備查", "date": x["date"], "owner": x["owner"], "dist": x["dist"], "sites": sites, "units": x["units"],
+                        "kind": "預售備查", "date": x["date"], "owner": x["owner"], "dist": dist, "sites": sites, "units": x["units"],
                         "title": "內政部預售屋建案備查 %s" % x["name"], "url": build_buildcase.URL})
     except (OSError, zipfile.BadZipFile) as e:
         print("沒有預售屋備查的檔案可以比對：%s" % e)
