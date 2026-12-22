@@ -1997,6 +1997,40 @@ export function longQuarterChange(series, k, lag, minN = 10) {
   return { from: b.q, n: pct(a.n, b.n), u: ok ? pct(a.u, b.u) : null, t: ok ? pct(a.t, b.t) : null };
 }
 
+// ------------------------------------------------------------------ 追蹤的區：每月摘要（area.js）
+// lb 是 long.json 或 book.json（同樣是 months＋每月 n/u/t）；book.json 的最後幾個月還沒到齊，用 complete_through 擋掉
+export const AREA_MIN_N = 10;
+export const ymBack = (ym, k) => { const i = +ym.slice(0, 4) * 12 + (+ym.slice(5, 7) - 1) - k; return `${Math.floor(i / 12)}-${String(i % 12 + 1).padStart(2, "0")}`; };
+export const areaMonths = lb => lb.months.filter(m => !lb.complete_through || m <= lb.complete_through);
+// 某一個月的單價、總價、件數，和上個月（mom）、去年同月（yoy）、近 3 個月和去年同期（q3）比的變動（%）
+// 任一邊少於 AREA_MIN_N 件、或那幾個月不在資料範圍內就是 null。那個月沒有成交回傳 null
+export function areaDigest(lb, name, cat, ym) {
+  const c = lb && lb.data && lb.data[name] && lb.data[name][cat];
+  if (!c) return null;
+  const idx = new Map(areaMonths(lb).map((m, i) => [m, i]));
+  const agg = (end, k) => {
+    const is = Array.from({ length: k }, (_, j) => idx.get(ymBack(end, j)));
+    if (is.some(i => i == null)) return null;
+    const wavg = key => { let n = 0, s = 0; for (const i of is) if (c.n[i] && c[key][i] != null) { n += c.n[i]; s += c.n[i] * c[key][i]; } return n ? s / n : null; };
+    return { n: is.reduce((a, i) => a + (c.n[i] || 0), 0), u: wavg("u"), t: wavg("t") };
+  };
+  const cmp = (a, b) => {
+    if (!a || !b || a.n < AREA_MIN_N || b.n < AREA_MIN_N) return null;
+    const pct = k => a[k] != null && b[k] ? (a[k] / b[k] - 1) * 100 : null;
+    return { n: pct("n"), u: pct("u"), t: pct("t") };
+  };
+  const cur = agg(ym, 1);
+  if (!cur || !cur.n) return null;
+  return { ym, ...cur, mom: cmp(cur, agg(ymBack(ym, 1), 1)), yoy: cmp(cur, agg(ymBack(ym, 12), 1)), q3: cmp(agg(ym, 3), agg(ymBack(ym, 12), 3)) };
+}
+// 某縣市（dist 空字串＝整個縣市）最新來源日期在 since（YYYY-MM-DD）之後的情資與開店消息，新的在前
+export function areaNews(items, code, dist, since) {
+  return items.filter(it => (it.county || "D") === code && (!dist || (it.district || "").includes(dist))).map(it => {
+    const src = (it.sources || []).filter(x => /^\d{4}-\d{2}-\d{2}/.test(x.date || "")).sort((a, b) => b.date.localeCompare(a.date))[0];
+    return src ? { name: it.name, date: src.date.slice(0, 10), url: src.url || "", level: it.impact_level || 0 } : null;
+  }).filter(x => x && x.date >= since).sort((a, b) => b.date.localeCompare(a.date) || b.level - a.level);
+}
+
 // ------------------------------------------------------------------ 人口成長與年齡結構（tools/build_population.py 產生的 pop.json）
 export function popInfo(pd, name) {
   const c = pd && pd.data && (pd.data[name] || pd.data[normTw(name)]);
