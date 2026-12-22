@@ -35,7 +35,7 @@ def roc_date(s):
 
 def owner_of(s):
     """起造人：公司去掉負責人姓名；個人不公開姓名。"""
-    s = _BOSS.sub("", (s or "").strip()).strip()
+    s = _BOSS.sub("", (s or "").strip()).strip(" (（")
     return s if _COMPANY.search(s) else "個人"
 
 
