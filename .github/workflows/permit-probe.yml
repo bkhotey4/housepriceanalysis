@@ -16,6 +16,4 @@ jobs:
           python-version: "3.11"
       - run: |
           python tools/build_buildcase.py | tail -3
-          python tools/build_permits.py
-          head -c 1500 data/tw/permits/O.json; echo; head -c 1500 data/tw/permits/F.json; echo; wc -c data/tw/permits/*; cat data/tw/landprogress.json | head -40
-          python -c "import zipfile;z=zipfile.ZipFile('data/cache/plvr_tw/buildcase.zip');[print(z.read(n).decode('utf-8-sig','replace')[:500]) for n in ('h_lvr_buildingland.csv','e_lvr_buildingland.csv','o_lvr_buildingland.csv')]"
+          python tools/_dbg.py
