@@ -12,6 +12,7 @@ import { tabValue, valState } from "./value.js";
 import { landClick, loadLand, tabLand } from "./land.js";
 import { loadShops, roadEat, roadShopsLine, shopsSection } from "./shops.js";
 import { loadPlans, plansSection } from "./plans.js";
+import { areaButton, areaByKey, areaList, areaRemove, areaRetry, areaText, areaToggle, cleanAreas } from "./area.js";
 import { TYPE_CAT, checkWatchNews, cleanWatch, markSeen, tabWatch, watchBadge, watchChange, watchClick, watchDialog, followOpen, followSeen, isFollowing, toggleFollow } from "./watch.js";
 
 export const $ = (s, el = document) => el.querySelector(s);
@@ -253,7 +254,7 @@ function reportOnGitHub() {
 
 // ------------------------------------------------------------------ 地圖上的東西
 // 「匯出備份」一併帶走的設定（不含外觀、圖層這類每台裝置各自習慣的選項）
-const BACKUP_KEYS = ["follow", "budget", "work", "workPt", "mode", "fitW", "loan", "cost", "sell", "rvb", "val", "agent"];
+const BACKUP_KEYS = ["follow", "areas", "budget", "work", "workPt", "mode", "fitW", "loan", "cost", "sell", "rvb", "val", "agent"];
 // 上班地點：換到別的縣市時，離目前看的地方太遠（離最近一區的中心超過 WORK_FAR_KM）就當作沒設，
 // 免得在台北看房卻算「到南科 277 分鐘」；設定本身保留，回到原來的縣市就又會用
 const WORK_FAR_KM = 60;
@@ -992,7 +993,7 @@ function tabOverviewBody() {
       bits.push(`到${esc(w.name)}：${modeName()}約 ${minsTo(d.lat, d.lng, w)} 分鐘（${road ? ((L.ROUTE_ADJ[S.settings.mode] || L.ROUTE_ADJ.car)[0] > 1 ? "依道路路線、含尖峰" : "依道路路線") : `直線 ${L.distKm(d.lat, d.lng, w.lat, w.lng).toFixed(1)} 公里，估計`}）`); }
     if (bits.length) h += `<div class="summary">${bits.join("<br>")}</div>`;
     h += popSection(name) + shopsSection(name) + distSVG(name) + marketSection(name);
-    h += `<div class="row">${reportButton()}<button class="btn small" data-act="cmp-add">加入比較</button><a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/@${d.lat},${d.lng},14z">Google 地圖</a><a class="btn" target="_blank" rel="noopener" href="${FLOOD_URL}">淹水潛勢</a>${schoolLink(name)}` +
+    h += `<div class="row">${reportButton()}<button class="btn small" data-act="cmp-add">加入比較</button>${areaButton()}<a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/@${d.lat},${d.lng},14z">Google 地圖</a><a class="btn" target="_blank" rel="noopener" href="${FLOOD_URL}">淹水潛勢</a>${schoolLink(name)}` +
       (w ? `<a class="btn" target="_blank" rel="noopener" href="${L.routeUrl(d, w, S.settings.mode)}">通勤路線</a>` : "") + `</div>`;
     h += rentSection(name) + calcLink();
   } else {
@@ -1008,6 +1009,7 @@ function tabOverviewBody() {
       card("fit", "🎯", "依條件找適合的區", "預算、通勤、價格穩定…自己決定比重") +
       card("duel", "⚔️", "雙區買房 PK 擂台", pair ? `${esc(pair[0].name)} vs ${esc(pair[1].name)}，或自選任兩區` : "全台任選兩區（可跨縣市）指標對決") +
       `</div></div>`;
+    if (!isNation()) h += `<div class="row">${areaButton()}</div>`;
     h += moversSection() + tmSection() + popSection(name) + shopsSection(name) + rentSection(name) + calcLink();
     h += isNation() ? `<p class="muted">點地圖上的柱子（或「排行」）進入一個縣市，才會下載那個縣市的逐筆成交與路段；也可以直接搜尋「台北市大安區…」這樣的地址。透天厝的單價含土地，看透天請以總價為主。</p>`
       : `<p class="muted">點地圖上的柱子看各區，或在上方搜尋地址。透天厝的單價含土地，看透天請以總價為主。</p>`;
@@ -1786,6 +1788,15 @@ function bindUI() {
     if (act === "cmp-retry") { cmpRetry(); return; }
     if (act === "go-calc") { S.tab = "calc"; renderPanel(); return; }
     if (act === "follow") { toggleFollow(S.current, t.closest("[data-proj]").dataset.proj); renderPanel(); return; }
+    const areaGo = t.closest("[data-area-go]"), areaDel = t.closest("[data-area-del]");
+    if (areaGo) { openArea(areaByKey(areaGo.dataset.areaGo)); return; }
+    if (areaDel) { areaRemove(areaDel.dataset.areaDel); renderPanel(); return; }
+    if (act === "area-toggle") { areaToggle(); renderPanel(); return; }
+    if (act === "area-retry") { areaRetry(); return; }
+    if (act === "area-copy") {
+      (navigator.clipboard ? navigator.clipboard.writeText(areaText()) : Promise.reject()).then(() => toast("已複製摘要，可以貼到 LINE 或筆記"), () => toast("這個瀏覽器不能自動複製。"));
+      return;
+    }
     if (act === "follow-seen") { followSeen(); renderPanel(); return; }
     if (act === "fitw") { const el = t.closest("[data-k]"); S.settings.fitW = { ...fitWeights(), [el.dataset.k]: +el.dataset.v }; saveStore(); if (S.settings.color === "fit") refreshBars(); renderPanel(); return; }
     if (act === "fit-all") { S.fitAll = true; renderPanel(); return; }
@@ -1842,6 +1853,7 @@ function bindUI() {
   });
   body.addEventListener("change", e => {
     if (e.target.dataset && e.target.dataset.set) { onSetting(e.target); renderPanel(); return; }
+    if (e.target.id === "area-ym") { S.areaYm = e.target.value; renderPanel(); return; }
     if (S.tab === "watch" && watchChange(e.target)) return;
     if (e.target.hasAttribute && e.target.hasAttribute("data-txf-ev")) { S.txf = { ...(S.txf || {}), ev: e.target.checked }; renderPanel(); return; }
     if (e.target.id === "cmp-county") { S.cmpPick = e.target.value; const sc = $("#tab-body").scrollTop; renderPanel(); $("#tab-body").scrollTop = sc; return; }
@@ -1864,10 +1876,13 @@ function bindUI() {
           for (const f of st.follow) if (f && f.proj && !seen.has(key(f))) { cur.push(f); seen.add(key(f)); nf++; }
           S.settings.follow = cur;
         }
-        const ns = BACKUP_KEYS.filter(k => k !== "follow" && st[k] != null);
+        const na = areaList().length;
+        if (Array.isArray(st.areas)) S.settings.areas = cleanAreas([...areaList(), ...st.areas]);      // 追蹤的區也是合併
+        const nArea = areaList().length - na;
+        const ns = BACKUP_KEYS.filter(k => k !== "follow" && k !== "areas" && st[k] != null);
         for (const k of ns) S.settings[k] = st[k];
         saveStore(); refreshBars(); refreshPins(); renderPanel();
-        toast(`匯入看屋 ${n} 筆` + (nf ? `、追蹤建案 ${nf} 個` : "") + (ns.length ? `、設定 ${ns.length} 項` : ""));
+        toast(`匯入看屋 ${n} 筆` + (nf ? `、追蹤建案 ${nf} 個` : "") + (nArea ? `、追蹤的區 ${nArea} 個` : "") + (ns.length ? `、設定 ${ns.length} 項` : ""));
       }).catch(err => toast("匯入失敗：" + err.message));
     }
   });
@@ -1960,13 +1975,30 @@ export function countyData(code) {
 }
 // 長期走勢（近 5 年）：另外載入，沒有這個檔（還沒補齊）就只顯示近一年
 const LONG_CACHE = new Map();
+const LONG_WAIT = new Map();           // 下載中的：概況與追蹤的區同時要同一個縣市時只抓一次
+function fetchLong(code) {
+  if (LONG_CACHE.has(code)) return Promise.resolve(LONG_CACHE.get(code));
+  if (!LONG_WAIT.has(code)) {
+    LONG_WAIT.set(code, getJSON(code ? `data/tw/${code}/long.json` : "data/tw/long.json").then(lb => { LONG_CACHE.set(code, lb); return lb; },
+      e => { if (e.network) throw e; LONG_CACHE.set(code, null); return null; })          // 網路斷掉：下次進來再試
+      .finally(() => LONG_WAIT.delete(code)));
+  }
+  return LONG_WAIT.get(code);
+}
+// 追蹤的區用的每月統計：近 5 年的檔案才比得到去年；還沒補齊就先用近一年的
+export async function areaBook(code) { return await fetchLong(code) || (await countyData(code)).raw; }
+// 從每月摘要點區名：換到那個縣市、選那一區、看概況
+async function openArea(a) {
+  if (!a) return;
+  if (D.tw && (!D.county || D.county.code !== a.code) && !await enterCounty(a.code)) return;
+  S.tab = "overview"; selectDistrict(D.dmap[a.name] ? a.name : L.CITY);
+}
 function loadLong(code) {
   D.long = LONG_CACHE.get(code) || null;
   if (LONG_CACHE.has(code)) return;
-  getJSON(code ? `data/tw/${code}/long.json` : "data/tw/long.json").then(lb => {
-    LONG_CACHE.set(code, lb);
+  fetchLong(code).then(lb => {
     if ((D.county ? D.county.code : "") === code) { D.long = lb; if (["overview", "rank", "fit"].includes(S.tab)) renderPanel(); }
-  }).catch(e => { if (e.network) LONG_CACHE.delete(code); else LONG_CACHE.set(code, null); });    // 網路斷掉：下次進來再試
+  }).catch(() => {});
 }
 export async function enterCounty(code, fly = true) {
   const c = D.tw.counties.find(x => x.code === code);
@@ -2121,7 +2153,7 @@ export async function main() {
   intelP.then(intel => {
     Object.assign(D, { intel: intel.items || [], intelAsOf: intel.as_of || "", intelYear: +(intel.as_of || "").slice(0, 4) || null, intelReady: true });
     refreshModels();
-    if (["overview", "projects", "fit", "cmp"].includes(S.tab)) renderPanel();
+    if (["overview", "projects", "fit", "cmp", "watch"].includes(S.tab)) renderPanel();
   });
   if (params.get("q")) { $("#q").value = params.get("q"); const t0 = Date.now(), wait = () => (D.tw || D.txs) && D.intelReady ? search(params.get("q")) : (D.txErr || Date.now() - t0 > 60000) ? null : setTimeout(wait, 200); wait(); }
   getJSON("data/status.json").then(st => { D.status = st; if (!st.ok) $("#btn-menu").classList.add("has-err"); }).catch(() => {});

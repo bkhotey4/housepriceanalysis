@@ -751,6 +751,61 @@ class WebAppTest(unittest.TestCase):
         pg.evaluate("__app.S.cat = 'all'"); pg.click("[data-follow]"); pg.wait_for_timeout(300)
         self.assertEqual(pg.evaluate("[__app.S.tab, __app.S.cat, __app.S.bldg]"), ["bldg", "presale", "P|" + tx["proj"]])
 
+    def test_area_digest(self):
+        """追蹤的區每月摘要：各種比較的算法、樣本太少不比、未到齊的月份擋掉、匯入清單的檢查；畫面上追蹤、換月份、取消、備份合併。"""
+        pg = self.open(phone=False)
+        got = pg.evaluate("""(() => { const L = __app.L;
+            const months = Array.from({length: 26}, (_, i) => L.ymBack('2026-10', 25 - i));       // 2024-09～2026-10，2026-10 還沒到齊
+            const n = months.map(() => 20), u = months.map(() => 20), t = months.map(() => 1000), at = m => months.indexOf(m);
+            u[at('2026-09')] = 22; n[at('2026-09')] = 30; u[at('2026-08')] = 21; n[at('2026-10')] = 1; n[at('2026-05')] = 3;
+            const lb = {months, complete_through: '2026-09', data: {甲區: {all: {n, u, t}}}}, d = m => L.areaDigest(lb, '甲區', 'all', m);
+            return {a: d('2026-09'), partial: d('2026-10'), low: d('2026-05'), none: L.areaDigest(lb, '乙區', 'all', '2026-09'), first: d('2025-01'), back: L.ymBack('2026-01', 1)}; })()""")
+        a = got["a"]
+        self.assertEqual((a["u"], a["n"]), (22, 30))
+        self.assertAlmostEqual(a["mom"]["u"], (22 / 21 - 1) * 100); self.assertAlmostEqual(a["yoy"]["u"], 10); self.assertAlmostEqual(a["yoy"]["n"], 50)
+        self.assertAlmostEqual(a["q3"]["u"], ((20 * 20 + 20 * 21 + 30 * 22) / 70 / 20 - 1) * 100); self.assertAlmostEqual(a["q3"]["n"], (70 / 60 - 1) * 100)
+        self.assertIsNone(got["partial"]); self.assertIsNone(got["none"])
+        self.assertEqual(got["low"]["n"], 3); self.assertIsNone(got["low"]["mom"]); self.assertIsNone(got["low"]["yoy"])
+        self.assertIsNone(got["first"]["yoy"]); self.assertIsNone(got["first"]["q3"]); self.assertIsNotNone(got["first"]["mom"])
+        self.assertEqual(got["back"], "2025-12")
+        news = pg.evaluate("""__app.L.areaNews([
+            {name: '舊', county: 'D', district: '東區', sources: [{date: '2026-01-01', url: 'https://a'}]},
+            {name: '新', county: 'D', district: '東區／北區', sources: [{date: '2026-01-01', url: 'https://a'}, {date: '2026-12-01', url: 'https://b'}]},
+            {name: '別縣市', county: 'H', district: '東區', sources: [{date: '2026-12-01'}]}, {name: '沒日期', county: 'D', district: '東區', sources: [{date: null}]}], 'D', '東區', '2026-11-20')""")
+        self.assertEqual([(x["name"], x["url"]) for x in news], [("新", "https://b")])
+        # 畫面：概況按追蹤 → 看屋出現摘要，數字和統計檔一致
+        pg.evaluate("__app.selectDistrict('東區'); __app.openTab('overview')"); pg.wait_for_timeout(200)
+        pg.click("button[data-act='area-toggle']"); pg.wait_for_timeout(100)
+        self.assertIn("追蹤中", pg.inner_text("button[data-act='area-toggle']"))
+        pg.evaluate("__app.openTab('watch')"); pg.wait_for_timeout(200)
+        with open(os.path.join(WEB, "data", "book.json"), encoding="utf-8") as f:
+            book = json.load(f)
+        i = book["months"].index(book["complete_through"]); cell = book["data"]["東區"]["all"]
+        card = pg.inner_text(".area-card")
+        self.assertIn("%.1f" % cell["u"][i], card); self.assertIn("{:,}".format(cell["t"][i]), card)
+        self.assertEqual(pg.input_value("#area-ym"), book["complete_through"])
+        self.assertEqual(pg.locator(".area-card .btn, #area-ym").count(), 2)
+        pg.select_option("#area-ym", book["months"][i - 1]); pg.wait_for_timeout(100)
+        self.assertIn("%.1f" % cell["u"][i - 1], pg.inner_text(".area-card"))
+        self.assertLessEqual(pg.evaluate("document.querySelector('#tab-body').scrollWidth - document.querySelector('#tab-body').clientWidth"), 0)
+        # 新的月份到齊：分頁有紅點，看過就消掉
+        pg.evaluate("__app.S.settings.areaSeen = '2020-01'; __app.openTab('overview')"); pg.wait_for_timeout(100)
+        self.assertRegex(pg.inner_text("#tab-watch"), r"1")
+        pg.evaluate("__app.openTab('watch')"); pg.evaluate("__app.openTab('overview')"); pg.wait_for_timeout(100)
+        self.assertNotRegex(pg.inner_text("#tab-watch"), r"\d")
+        pg.evaluate("__app.openTab('watch')"); pg.wait_for_timeout(100)
+        self.assertIn("月新到齊", pg.inner_text("#tab-body"))
+        # 匯入備份：和現有的合併、不重複，代碼不對的不收
+        pg.set_input_files("#watch-import", {"name": "b.json", "mimeType": "application/json", "buffer": json.dumps({"watch": [], "settings": {"areas": [
+            {"code": "D", "name": "東區", "county": "台南市"}, {"code": "D", "name": "北區", "county": "台南市"}, {"code": "../x", "name": "壞", "county": ""}]}}).encode()})
+        pg.wait_for_timeout(400)
+        self.assertEqual(pg.evaluate("__app.S.settings.areas.map(a => a.name)"), ["東區", "北區"])
+        self.assertIn("追蹤的區 1 個", pg.inner_text("#toast"))
+        pg.click("[data-area-del='D|北區']"); pg.wait_for_timeout(100)
+        self.assertEqual(pg.locator(".area-card").count(), 1)
+        pg.click("[data-area-go='D|東區']"); pg.wait_for_timeout(200)
+        self.assertEqual(pg.evaluate("[__app.S.tab, __app.S.current]"), ["overview", "東區"])
+
     def test_poi_nearby(self):
         import json as _json, re as _re
         from urllib.parse import unquote as _uq
@@ -1092,6 +1147,27 @@ class TaiwanWebTest(unittest.TestCase):
         self.assertIn("龍泉段", body); self.assertIn("同段 3 筆", body); self.assertIn("測試建設", body)
         pg.evaluate("__app.selectDistrict('中正區')"); pg.evaluate("__app.openTab('land')"); pg.wait_for_timeout(200)
         self.assertNotIn("測試建設", pg.inner_text("#tab-body"))
+        self.assertEqual(errors, [])
+
+    def test_area_digest_cross_county(self):
+        """追蹤的區可以跨縣市：在全台總覽也看得到，每個縣市的檔案看到才下載；點區名換到那個縣市。"""
+        ctx = self.browser.new_context(viewport={"width": 1280, "height": 900})
+        ctx.route("https://wmts.nlsc.gov.tw/**", lambda r: r.abort())
+        self.addCleanup(ctx.close)
+        pg = ctx.new_page()
+        errors = []
+        pg.on("pageerror", lambda e: errors.append(str(e)))
+        pg.goto(self.url)
+        pg.wait_for_function("window.__app && __app.D.tw")
+        self.assertEqual(pg.locator("button[data-act='area-toggle']").count(), 0)          # 全台總覽沒有單一縣市可以追蹤
+        pg.evaluate("""__app.S.settings.areas = [{code: 'A', name: '大安區', county: '台北市'}, {code: 'D', name: '台南市', county: '台南市'},
+            {code: 'B', name: '北屯區', county: '台中市'}]; __app.openTab('watch')""")
+        pg.wait_for_function("document.querySelectorAll('.area-tbl').length === 2", timeout=10000)
+        self.assertIn("整個縣市", pg.inner_text(".area-card:nth-of-type(3)"))
+        pg.click("[data-area-go='A|大安區']")
+        pg.wait_for_function("__app.D.county && __app.D.county.code === 'A' && __app.S.current === '大安區'")
+        self.assertEqual(pg.evaluate("__app.S.tab"), "overview")
+        self.assertIn("追蹤中", pg.inner_text("button[data-act='area-toggle']"))
         self.assertEqual(errors, [])
 
     def test_openings_in_projects_tab(self):
