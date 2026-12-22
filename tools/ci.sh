@@ -34,6 +34,8 @@ step static  "情資、捷運、地標"           1 python tools/export_web.py -
 step plvr    "全台實價登錄"               0 timeout 50m python tools/export_tw.py --update     # 第一次補抓較舊的季檔會比較久
 step long    "長期房價走勢（近 5 年）"     0 timeout 20m python tools/build_long.py
 step bcase   "預售屋建案報備"             0 timeout 10m python tools/build_buildcase.py
+step permits "建照與建商案件進度"         0 timeout 10m python tools/build_permits.py          # 要排在預售屋備查後面（會用到剛下載的 zip）
+git add data/tw/permits data/tw/landprogress.json 2>/dev/null || true   # 整理結果存回專案（每週情資排程會讀）
 step shops   "各區生活機能（稅籍登記）"   0 timeout 15m python tools/build_shops.py
 step plans   "規劃中的公共建設（採購公告）" 0 timeout 30m python tools/build_plans.py
 git add data/tw/plans.json 2>/dev/null || true       # 採購公告整理結果存回專案（下次接著抓）

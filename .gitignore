@@ -49,6 +49,8 @@ web/data/tw/pop.json
 web/data/tw/*/pop.json
 web/data/tw/*/land.json
 web/data/tw/*/buildcase.json
+web/data/tw/*/permits.json
+web/data/tw/landprogress.json
 web/data/tw/*/shops.json
 web/data/tw/shops.json
 web/data/tw/*/plans.json
