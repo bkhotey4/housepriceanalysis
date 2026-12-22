@@ -1,6 +1,6 @@
 {
-"through": "20261218",
-"last_ok": "20261218",
+"through": "20261221",
+"last_ok": "20261221",
 "missing": [],
 "pending": [
 {
@@ -30,6 +30,54 @@
 }
 ],
 "items": [
+{
+"key": "3.97.11.1|1151036A",
+"title": "鳳山區鎮東街銜接三民路44巷橋梁新建工程",
+"unit": "高雄市政府工務局新建工程處",
+"county": "E",
+"district": "鳳山區",
+"stage": "新建工程",
+"works": true,
+"status": "招標中",
+"first": "20261117",
+"last": "20261221",
+"budget_wan": 14338.8,
+"award_wan": null,
+"winner": "",
+"url": "https://pcc-api.openfun.app/index/case/3.97.11.1/1151036A/20261221/TIQ-1-71203425"
+},
+{
+"key": "A.9.6M|T11553080330",
+"title": "博愛校區污水處理廠新建工程委託技術服務案",
+"unit": "國立陽明交通大學",
+"county": "O",
+"district": "",
+"stage": "新建工程",
+"works": false,
+"status": "已決標",
+"first": "20261030",
+"last": "20261221",
+"budget_wan": 350.6,
+"award_wan": 337.8,
+"winner": "全盛環境科技有限公司",
+"url": "https://pcc-api.openfun.app/index/case/A.9.6M/T11553080330/20261221/BDM-1-71373660"
+},
+{
+"key": "3.13|11512014360",
+"title": "116年度重點產業國際招商推動計畫",
+"unit": "經濟部",
+"county": "A",
+"district": "",
+"stage": "招商",
+"works": false,
+"status": "招標中",
+"first": "20261221",
+"last": "20261221",
+"budget_wan": 1858.9,
+"award_wan": null,
+"winner": "",
+"url": "https://pcc-api.openfun.app/index/case/3.13/11512014360/20261221/TIQ-3-71203717"
+},
 {
 "key": "3.13.31|6021455203",
 "title": "大林電廠燃氣機組更新改建計畫新161kV開關場統包工程",
@@ -829,22 +877,6 @@
 "award_wan": null,
 "winner": "",
 "url": "https://pcc-api.openfun.app/index/case/A.53.100.1/115016/20261203/TIQ-3-71185111"
-},
-{
-"key": "3.97.11.1|1151036A",
-"title": "鳳山區鎮東街銜接三民路44巷橋梁新建工程",
-"unit": "高雄市政府工務局新建工程處",
-"county": "E",
-"district": "鳳山區",
-"stage": "新建工程",
-"works": true,
-"status": "招標中",
-"first": "20261117",
-"last": "20261202",
-"budget_wan": 14338.8,
-"award_wan": null,
-"winner": "",
-"url": "https://pcc-api.openfun.app/index/case/3.97.11.1/1151036A/20261202/TIQ-1-71183406"
 },
 {
 "key": "A.47.1.2|MCGB116B20414",
@@ -1965,22 +1997,6 @@
 "award_wan": null,
 "winner": "",
 "url": "https://pcc-api.openfun.app/index/case/3.79.3/CA1150504/20261030/TIQ-3-71145918"
-},
-{
-"key": "A.9.6M|T11553080330",
-"title": "博愛校區污水處理廠新建工程委託技術服務案",
-"unit": "國立陽明交通大學",
-"county": "O",
-"district": "",
-"stage": "新建工程",
-"works": false,
-"status": "招標中",
-"first": "20261030",
-"last": "20261030",
-"budget_wan": 350.6,
-"award_wan": null,
-"winner": "",
-"url": "https://pcc-api.openfun.app/index/case/A.9.6M/T11553080330/20261030/TIQ-3-71147203"
 },
 {
 "key": "3.76.53|141-F1151002",
