@@ -1,0 +1,34 @@
+{
+ "source": "https://traffic.tainan.gov.tw/RTO/",
+ "stages": {
+  "第一期藍線": "設計階段",
+  "第一期藍線延伸線": "可行性研究",
+  "綠線": "可行性研究",
+  "紅線": "可行性研究",
+  "深綠線": "可行性研究",
+  "黃線": "可行性研究"
+ },
+ "news": [
+  {
+   "date": "2026-12-17",
+   "title": "臺南交通建設新篇章 捷運第一期藍線先期工程啟動典禮",
+   "url": "https://traffic.tainan.gov.tw/RTO/Announcement/bulletin?id=d97e4dca-8adf-42c8-b22b-094827baa0a2&PageType=1"
+  },
+  {
+   "date": "2026-12-15",
+   "title": "舉行「臺南市先進運輸(大眾捷運)系統第一期藍線建設計畫仁德機廠捷運系統用地取得」第一場公聽會，特此公告周知。",
+   "url": "https://traffic.tainan.gov.tw/RTO/Announcement/bulletin?id=7370d9fc-8bce-4216-8501-b86fb56c3aa8&PageType=1"
+  },
+  {
+   "date": "2026-11-24",
+   "title": "全力推動府城捷運建設 第一期藍線統包工程再次啟動招標",
+   "url": "https://traffic.tainan.gov.tw/RTO/Announcement/bulletin?id=54eb0aa2-e8df-40cc-a7cb-baf13ce59d27&PageType=1"
+  },
+  {
+   "date": "2026-10-29",
+   "title": "立法院財政委員會考察台南建設 關注捷運深綠、橘線辦理進度",
+   "url": "https://traffic.tainan.gov.tw/RTO/Announcement/bulletin?id=6ad365a2-173e-4351-b5ca-3b9ed6f40a4d&PageType=1"
+  }
+ ],
+ "fetched": "2026-12-27"
+}

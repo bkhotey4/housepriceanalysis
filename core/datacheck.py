@@ -454,7 +454,7 @@ def check_all():
     return out
 
 
-# 查證日超過幾天就提醒。情資、建商購地、開幕店每週都可能更新；捷運只有每 4 週一次的第 3 組（台南）才重查，
+# 查證日超過幾天就提醒。情資、建商購地、開幕店每週都可能更新；捷運每 4 週查一次，漏查則下週補查，
 # 所以給 35 天（28 天週期＋一週緩衝），免得正常週期也一直誤報。
 STALE_DAYS = {"情資": 21, "捷運": 35, "房貸利率": 45, "建商購地": 21, "即將開幕的店": 21}
 
@@ -472,8 +472,8 @@ def stale_warnings(dated, today=None):
             continue
         limit = STALE_DAYS.get(label, 21)
         if age > limit:
-            why = "每 4 週更新捷運的排程（台南組）" if label == "捷運" else "每週更新情資的排程"
-            out.append("%s的查證日是 %s，已經 %d 天沒更新（超過 %d 天；%s可能沒有執行）" % (label, d["as_of"], age, limit, why))
+            why = "請檢查捷運逐線查證和跨組補查紀錄" if label == "捷運" else "每週更新情資的排程可能沒有執行"
+            out.append("%s的查證日是 %s，已經 %d 天沒更新（超過 %d 天；%s）" % (label, d["as_of"], age, limit, why))
     return out
 
 

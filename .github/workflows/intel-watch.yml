@@ -1,5 +1,5 @@
 # 每週情資排程漏跑提醒：每週一 08:49（台灣）的 Claude 雲端排程跑完會寫 data/update_log/YYYY-MM-DD.md。
-# 每週二早上檢查一次，最新紀錄超過 7 天就開 Issue（標籤「情資漏跑」，GitHub 會寄信通知），恢復更新後自動關閉。
+# 每週二檢查週報和台南捷運逐線查證日，任一漏跑就開 Issue，兩者恢復後才自動關閉。
 # 做法在 tools/check_intel_fresh.py。
 # 沒有放進 pages.yml：資料更新每月只跑 3 次，而且同一個排隊群組裡新的執行會取代排隊中的部署。
 name: 每週情資漏跑提醒
@@ -22,6 +22,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - name: 測試週次輪替與捷運漏查補跑
+        run: python -m unittest discover -s tests -p test_intel_fresh.py
       - env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

@@ -30,6 +30,8 @@ T0=$(date +%s); BUDGET_MIN=80
 left_min() { echo $(( BUDGET_MIN - ($(date +%s) - T0) / 60 )); }
 
 step towns   "全台鄉鎮市區清單"           0 python tools/build_towns.py
+step mrt     "台南捷運官方進度與公告"     0 python tools/build_mrt_official.py
+git add data/tw/mrt_official.json   # 供週一逐線查證，不直接覆寫 data/mrt.json
 step static  "情資、捷運、地標"           1 python tools/export_web.py --no-images
 step plvr    "全台實價登錄"               0 timeout 50m python tools/export_tw.py --update     # 第一次補抓較舊的季檔會比較久
 step long    "長期房價走勢（近 5 年）"     0 timeout 20m python tools/build_long.py
