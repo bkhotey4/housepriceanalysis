@@ -39,6 +39,12 @@ def open_tab(pg, k):
         pg.click(f"#tabs button[data-tab='{k}']")
 
 
+def enable_layer(pg, key):
+    pg.click("#btn-menu")
+    pg.check(f"#menu [data-set='{key}']")
+    pg.click("#menu [data-close]")
+
+
 @unittest.skipIf(sync_playwright is None, "沒有安裝 playwright")
 @unittest.skipIf(not os.path.exists(os.path.join(WEB, "data", "meta.json")), "還沒執行 tools/export_web.py")
 
@@ -59,6 +65,7 @@ class WebAppTest(unittest.TestCase):
         cls.browser.close()
         cls.pw.stop()
         cls.httpd.shutdown()
+        cls.httpd.server_close()
 
     def open(self, phone=True, query="?tw=0", ready="window.__app && window.__app.D.txs"):
         kw = dict(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True) if phone \
@@ -245,6 +252,8 @@ class WebAppTest(unittest.TestCase):
         }""")
         pg.click("#btn-finder")
         pg.wait_for_selector("#find-geo path[data-zone='善化區']")
+        self.assertEqual(pg.input_value("#find-budget"), "1800")
+        pg.fill("#find-budget", "2000")
         pg.select_option("#find-size", "medium")
         pg.select_option("#find-rm", "2")
         pg.check("#find-ev")
@@ -274,6 +283,74 @@ class WebAppTest(unittest.TestCase):
         pg.click("#tab-body tr[data-road='測試建案']")
         self.assertIn("共 1 筆", pg.inner_text("#tab-body"))
 
+    def test_home_nav_and_mobile_filters(self):
+        pg = self.open()
+        for tab in ["cmp", "watch", "overview"]:
+            pg.click(f"#main-nav [data-pane='{tab}']")
+            self.assertEqual(pg.evaluate("__app.S.tab"), tab)
+            self.assertEqual(pg.get_attribute("#main-nav [aria-current]", "data-pane"), tab)
+            self.assertEqual(pg.evaluate("__app.S.sheet"), "peek" if tab == "overview" else "full")
+        pg.click("#btn-finder")
+        pg.wait_for_selector("#find-geo button[data-zone]")
+        self.assertFalse(pg.is_visible("#find-size"))
+        pg.click("#find-more")
+        pg.click("[data-amount='2500']")
+        self.assertEqual(pg.input_value("#find-budget"), "2500")
+        self.assertEqual(pg.input_value("#find-range"), "2500")
+        pg.select_option("#find-size", "medium")
+        pg.select_option("#find-rm", "2")
+        pg.check("#find-ev")
+        pg.click("#find-more")
+        self.assertEqual(pg.inner_text("#find-active"), "20 至未滿 40 坪 · 2 房 · 有電梯")
+        pg.click("#find-active")
+        self.assertTrue(pg.is_visible("#find-rm"))
+        pg.click("#find-reset")
+        self.assertEqual(pg.input_value("#find-budget"), "1800")
+        self.assertEqual(pg.input_value("#find-size"), "")
+        self.assertFalse(pg.is_checked("#find-ev"))
+        for width in [320, 390, 768, 820, 1024, 1100, 1366]:
+            pg.set_viewport_size({"width": width, "height": 820})
+            self.assertGreater(pg.locator("#find-range").bounding_box()["width"], 90, width)
+            for selector in ["#top", "#main-nav", "#finder", ".find-controls", ".find-map", ".find-detail"]:
+                self.assertTrue(pg.eval_on_selector(selector, "el => el.scrollWidth <= el.clientWidth + 1"),
+                                (width, selector))
+        pg.click("#find-close")
+        self.assertEqual(pg.evaluate("__app.S.settings.budget"), "")
+        self.assertEqual(pg.evaluate("__app.S.txf"), {})
+        pg.click("#tab-body [data-act=finder]")
+        self.assertTrue(pg.is_visible("#finder"))
+
+    def test_finder_top_three(self):
+        pg = self.open(phone=False)
+        pg.evaluate("""() => {
+          const {D} = __app, ym = D.book.windows.h6[1];
+          const names = ['善化區','新市區','永康區','北區','安平區'];
+          const place = D.dmap['善化區'];
+          D.workplaces = [{name:'測試地點', county:'D', lat:place.lat, lng:place.lng}];
+          D.txs = names.flatMap((dist,i) => {
+            const [n,k] = [[5,3],[10,6],[8,7],[4,4],[6,1]][i];
+            return Array.from({length:n},(_,j)=>({dist,cat:'apt',ym,date:ym+'-02',tw:j<k?1800:1900,
+                                                   ping:26,u:70,road:'中正路',ev:1,rm:2}));
+          });
+        }""")
+        pg.click("#btn-finder")
+        pg.wait_for_selector("#find-leaders [data-zone]")
+        leaders = pg.locator("#find-leaders [data-zone]")
+        self.assertEqual(leaders.evaluate_all("els => els.map(el => el.dataset.zone)"), ["永康區", "新市區", "善化區"])
+        leaders.first.click()
+        self.assertIn("7 / 8 筆", pg.inner_text("#find-summary"))
+        pg.select_option("#find-office", "0")
+        pg.select_option("#find-time", "15")
+        self.assertIn("善化區", pg.inner_text("#find-leaders"))
+        self.assertNotIn("永康區", pg.inner_text("#find-leaders"))
+        self.assertIn("7 / 8 筆", pg.inner_text("#find-summary"))
+        pg.click("#find-reset")
+        self.assertEqual(pg.input_value("#find-office"), "")
+        self.assertEqual(leaders.count(), 3)
+        pg.click("[data-amount='1200']")
+        self.assertEqual(leaders.count(), 0)
+        self.assertIn("沒有符合", pg.inner_text("#find-leaders"))
+
     def test_finder_phone_without_boundaries(self):
         pg = self.open()
         pg.route("**/boundaries/D.json", lambda r: r.abort())
@@ -296,7 +373,8 @@ class WebAppTest(unittest.TestCase):
               const p = v.pick(x, y); if (p && p[0] === 'district' && p[1] === '善化區') return [x, y]; }
             return null; })()""")
         self.assertIsNotNone(hit)
-        pg.touchscreen.tap(hit[0], hit[1] + 52)          # 畫布在頂列下方
+        canvas = pg.locator("#map").bounding_box()
+        pg.touchscreen.tap(hit[0] + canvas["x"], hit[1] + canvas["y"])
         pg.wait_for_timeout(700)
         self.assertEqual(pg.evaluate("__app.S.current"), "善化區")
         self.assertIn("善化區", pg.inner_text("#d-name"))
@@ -324,6 +402,7 @@ class WebAppTest(unittest.TestCase):
         self.assertNotEqual(pg.evaluate("__app.S.current"), "台南市")
         self.assertEqual(pg.evaluate("__app.S.addr.road"), "中山路")
         # 建設：年份滑桿改變狀態
+        enable_layer(pg, "projects")
         open_tab(pg, "projects")
         pg.evaluate("__app.selectDistrict('台南市')")
         open_tab(pg, "projects")
@@ -367,7 +446,8 @@ class WebAppTest(unittest.TestCase):
         self.assertNotEqual(v1[:2], v0[:2])                 # 左鍵拖曳：平移
         self.assertEqual(v1[3], v0[3])
         before = pg.evaluate("__app.view.screenToLatLng(300, 300)")
-        pg.mouse.move(300, 352); pg.mouse.wheel(0, -300); pg.wait_for_timeout(200)
+        canvas = pg.locator("#map").bounding_box()
+        pg.mouse.move(300 + canvas["x"], 300 + canvas["y"]); pg.mouse.wheel(0, -300); pg.wait_for_timeout(200)
         after = pg.evaluate("__app.view.screenToLatLng(300, 300)")
         self.assertGreater(pg.evaluate("__app.view.zoom"), v1[2])
         self.assertAlmostEqual(before[0], after[0], places=4)   # 對著游標縮放
@@ -563,6 +643,7 @@ class WebAppTest(unittest.TestCase):
             self.assertIn("成交件數少", pg2.inner_text("#toast"))
             self.assertTrue(pg2.evaluate("__app.S.settings.starTip"))
         # 地標名稱：手機縣市總覽不顯示，放大後才出現
+        enable_layer(pg2, "landmarks")
         lm_labels = "__app.view.hits.filter(h => h.kind === 'landmark' && h.depth === -2000).length"
         self.assertEqual(pg2.evaluate(lm_labels), 0)
         pg2.evaluate("__app.view.zoom = 16; __app.view.request()"); pg2.wait_for_timeout(300)
@@ -665,6 +746,7 @@ class WebAppTest(unittest.TestCase):
         pg.wait_for_function("__app.D.intelReady", timeout=30000)
         self.assertEqual(pg.evaluate("__app.D.county && __app.D.county.code"), "D")
         self.assertGreater(pg.evaluate("__app.D.intel.length"), 0)
+        enable_layer(pg, "projects")
         self.assertGreater(pg.evaluate("__app.view.models.filter(m => m.hit === 'project').length"), 0)
         pg.click("#tabs button[data-tab='projects']")
         self.assertNotIn("載入中", pg.inner_text("#tab-body"))
@@ -1016,6 +1098,15 @@ def _make_tw_fixture(root):
     export_tw._dump("A/roads/大安區.json", {"roads": {"信義路三段": [line]}, "places": {}, "fetched": "2026-10-02"})
     # 全台首頁的統計：原本的臺南市＋假的臺北市
     tn = prices.load_transactions()
+    if not tn:
+        # 只有網頁版資料的環境，直接讀同一份台南逐筆檔來建立全台測試資料。
+        with open(os.path.join(WEB, "data", "tw", "D", "tx.json"), encoding="utf-8") as f:
+            source = json.load(f)
+        for row in source["rows"]:
+            sale = dict(zip(source["fields"], row))
+            sale.update(ym=sale["date"][:7], cat=source["cats"][sale["cat"]],
+                        kind="presale" if sale.get("presale") else "sale")
+            tn.append(sale)
     nat = prices.build_book([dict(x, dist="台南市") for x in tn] + [dict(x, dist="台北市") for x in txs], ["台北市", "台南市"],
                             as_of="2026-10-02", total="全台", today_ym="2026-10")
     export_tw._dump("book.json", nat)
@@ -1039,8 +1130,8 @@ def _make_tw_fixture(root):
 
 
 @unittest.skipIf(sync_playwright is None, "沒有安裝 playwright")
-@unittest.skipIf(not os.path.exists(os.path.join(WEB, "data", "tw", "index.json")) or not os.path.exists(
-    os.path.join(ROOT, "data", "cache", "transactions.json")), "沒有全台版資料或台南逐筆快取")
+@unittest.skipUnless(all(os.path.exists(os.path.join(WEB, "data", "tw", name))
+                         for name in ("index.json", "D/tx.json")), "沒有全台版和台南逐筆資料")
 class TaiwanWebTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -1061,6 +1152,7 @@ class TaiwanWebTest(unittest.TestCase):
         cls.browser.close()
         cls.pw.stop()
         cls.httpd.shutdown()
+        cls.httpd.server_close()
         shutil.rmtree(cls.tmp, ignore_errors=True)
 
     def test_finder_county_and_rent(self):
@@ -1295,6 +1387,7 @@ class TaiwanWebTest(unittest.TestCase):
         pg.evaluate("document.querySelector(`#tab-body [data-act='span'][data-span='5']`).click()")
         self.assertIn("每季中位單價", pg.inner_text("#tab-body h2"))
         self.assertEqual(pg.evaluate("__app.S.settings.span"), 5)
+        pg.click("#legend")  # 新版首頁預設收合圖例
         # 房價時光機：縣市總覽拉到第一季 → 柱子變成那一季的價格、圖例顯示季別；按「回到現在」恢復
         pg.evaluate("__app.S.tab = 'overview'; __app.selectDistrict(__app.L.CITY)")
         self.assertIn("房價時光機", pg.inner_text("#tab-body"))

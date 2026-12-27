@@ -29,22 +29,43 @@
 <link rel="modulepreload" href="js/fit.js">
 </head>
 <body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <defs>
+    <symbol id="logo" viewBox="0 0 36 36"><path fill="var(--brand)" d="M2 14 18 3l16 11v19h-7V17l-9-6-9 6v16H2z"/><path fill="#46baa2" d="M12 23h5v10h-5zm7-6h5v16h-5z"/></symbol>
+    <symbol id="icon-map" viewBox="0 0 24 24"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2z M9 3v16 M15 5v16"/></symbol>
+    <symbol id="icon-compare" viewBox="0 0 24 24"><path d="M4 20V9m5 11V4m6 16v-7m5 7V6"/></symbol>
+    <symbol id="icon-heart" viewBox="0 0 24 24"><path d="M20.4 5.8a5.25 5.25 0 0 0-7.5 0l-.9 1-.9-1a5.25 5.25 0 0 0-7.5 7.4l8.4 8 8.4-8a5.2 5.2 0 0 0 0-7.4Z"/></symbol>
+    <symbol id="icon-lens" viewBox="0 0 24 24"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0m-2 5 6 6"/></symbol>
+    <symbol id="icon-layers" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8z M2 12l10 5 10-5M2 16l10 5 10-5"/></symbol>
+    <symbol id="icon-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+    <symbol id="icon-back" viewBox="0 0 24 24"><path d="M20 12H4m6-6-6 6 6 6"/></symbol>
+    <symbol id="icon-filter" viewBox="0 0 24 24"><path d="M3 7h9m5 0h4M3 17h4m5 0h9M17 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0M12 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0"/></symbol>
+    <symbol id="icon-zin" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="icon-rotl" viewBox="0 0 24 24"><path d="M3 5v6h6 M3 11a8.7 8.7 0 1 1 2 7"/></symbol>
+    <symbol id="icon-rotr" viewBox="0 0 24 24"><path d="M21 5v6h-6 M21 11a8.7 8.7 0 1 0-2 7"/></symbol>
+    <symbol id="icon-tilt" viewBox="0 0 24 24"><path d="m2 15 7-10 13 4-7 10zM7 17l6-10"/></symbol>
+    <symbol id="icon-share" viewBox="0 0 24 24"><path d="M12 15V3m-5 5 5-5 5 5 M5 12H3v9h18v-9h-2"/></symbol>
+    <symbol id="icon-zout" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  </defs>
+</svg>
 <header id="top">
-  <div class="brand">房價分析</div>
+  <div class="brand"><svg width="35" height="35" aria-hidden="true"><use href="#logo"/></svg><span>房價分析</span></div>
+  <nav id="main-nav" aria-label="主要功能">
+    <button id="btn-finder" aria-haspopup="dialog" aria-controls="finder" disabled><svg class="ui-icon" aria-hidden="true"><use href="#icon-filter"/></svg>依條件找房</button>
+    <button data-pane="overview" disabled><svg class="ui-icon" aria-hidden="true"><use href="#icon-map"/></svg>3D 地圖</button>
+    <button data-pane="cmp" disabled><svg class="ui-icon" aria-hidden="true"><use href="#icon-compare"/></svg>區域比較</button>
+    <button data-pane="watch" disabled><svg class="ui-icon" aria-hidden="true"><use href="#icon-heart"/></svg>我的看屋</button>
+  </nav>
   <div id="search-wrap">
     <form id="search" autocomplete="off">
-      <span class="search-lens" aria-hidden="true">🔍</span>
-      <input id="q" type="search" enterkeyhint="search" placeholder="搜尋地址、路名、行政區、學區或地標..." aria-autocomplete="list" aria-controls="search-sug">
+      <span class="search-lens" aria-hidden="true"><svg class="ui-icon" aria-hidden="true"><use href="#icon-lens"/></svg></span>
+      <input id="q" type="search" enterkeyhint="search" placeholder="搜尋地址、社區、路名或地標" aria-label="搜尋地址、路名、行政區、學區或地標" aria-autocomplete="list" aria-controls="search-sug">
       <button type="button" id="btn-clear" class="btn-clear" aria-label="清除" hidden title="清除">✕</button>
-      <button type="submit" id="btn-submit" aria-label="搜尋">搜尋</button>
+      <button type="submit" id="btn-submit" aria-label="搜尋"><svg class="ui-icon" aria-hidden="true"><use href="#icon-arrow"/></svg></button>
     </form>
     <div id="search-sug" class="search-dropdown" hidden></div>
   </div>
-  <button id="btn-finder" aria-haspopup="dialog" aria-controls="finder" disabled>
-    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M2 5h9m5 0h2M2 14h3m5 0h8"/><circle cx="13.5" cy="5" r="2.5"/><circle cx="7.5" cy="14" r="2.5"/></svg>
-    依條件找房
-  </button>
-  <button id="btn-menu" class="icon" aria-label="設定與圖層" title="設定與圖層" aria-haspopup="dialog" aria-controls="menu" aria-expanded="false">☰</button>
+  <button id="btn-menu" class="icon" aria-label="設定與圖層" title="設定與圖層" aria-haspopup="dialog" aria-controls="menu" aria-expanded="false"><svg class="ui-icon" aria-hidden="true"><use href="#icon-layers"/></svg><span>圖層</span></button>
 </header>
 
 <main id="app">
@@ -57,12 +78,12 @@
     </div>
     <div id="map-tools" class="floating">
       <button data-act="home" title="全市">全市</button>
-      <button data-act="zin" title="放大">＋</button>
-      <button data-act="zout" title="縮小">－</button>
-      <button data-act="rotl" title="左轉">↺</button>
-      <button data-act="rotr" title="右轉">↻</button>
-      <button data-act="tilt" title="俯視／斜看">⤢</button>
-      <button data-act="share" title="分享目前的畫面（縣市、區域、房型、分頁）">分享</button>
+      <button data-act="zin" title="放大" aria-label="放大"><svg class="ui-icon" aria-hidden="true"><use href="#icon-zin"/></svg></button>
+      <button data-act="zout" title="縮小" aria-label="縮小"><svg class="ui-icon" aria-hidden="true"><use href="#icon-zout"/></svg></button>
+      <button data-act="rotl" title="左轉" aria-label="左轉"><svg class="ui-icon" aria-hidden="true"><use href="#icon-rotl"/></svg></button>
+      <button data-act="rotr" title="右轉" aria-label="右轉"><svg class="ui-icon" aria-hidden="true"><use href="#icon-rotr"/></svg></button>
+      <button data-act="tilt" title="俯視／斜看" aria-label="俯視／斜看"><svg class="ui-icon" aria-hidden="true"><use href="#icon-tilt"/></svg></button>
+      <button data-act="share" title="分享目前的畫面（縣市、區域、房型、分頁）" aria-label="分享目前的畫面（縣市、區域、房型、分頁）"><svg class="ui-icon" aria-hidden="true"><use href="#icon-share"/></svg></button>
     </div>
     <div id="legend" class="floating" hidden></div>
     <div id="attrib"></div>
@@ -74,6 +95,7 @@
     <div id="sheet-handle" aria-hidden="true"><span></span></div>
     <div id="sheet-head">
       <div class="title-row">
+        <span id="d-county" hidden></span>
         <h1 id="d-name">載入中…</h1>
         <div class="head-btns">
           <button id="btn-nation" class="small" hidden>全台</button>
@@ -96,9 +118,10 @@
 
 <dialog id="finder" aria-labelledby="find-title">
   <header class="find-top">
-    <h2 id="find-title">依條件找房</h2>
+    <h2 id="find-title"><svg width="35" height="35" aria-hidden="true"><use href="#logo"/></svg>依條件找房</h2>
     <select id="find-county" aria-label="找房縣市"></select>
-    <button id="find-close" autofocus>返回 3D 地圖</button>
+    <span class="find-source">實價登錄 · 非在售物件</span>
+    <button id="find-close" autofocus aria-label="返回 3D 地圖"><svg class="ui-icon" aria-hidden="true"><use href="#icon-back"/></svg><span>返回 3D 地圖</span></button>
   </header>
   <div id="find-start"></div>
   <div id="find-work" hidden>
@@ -108,18 +131,28 @@
       </div>
       <div id="find-buy">
         <div class="find-price">
-          <label>總價上限 <input type="number" min="1" max="999999" step="1" inputmode="numeric" id="find-budget" value="2000"> 萬</label>
+          <label>總價上限 <input type="number" min="1" max="999999" step="1" inputmode="numeric" id="find-budget" value="1800"> 萬</label>
           <input type="range" id="find-range" min="100" max="6000" step="50" aria-label="調整總價上限（萬）">
         </div>
-        <label>成交期間<select id="find-period"><option value="h6">近半年</option><option value="y12">近一年</option></select></label>
-        <label>建物類型<select id="find-cat"></select></label>
-        <label>登錄坪數<select id="find-size"></select></label>
-        <label>格局<select id="find-rm"><option value="">房數不限</option><option value="1">1 房</option><option value="2">2 房</option><option value="3">3 房</option><option value="4">4 房以上</option></select></label>
-        <label class="find-ev"><input type="checkbox" id="find-ev">只看有電梯</label>
+        <div class="find-amounts" role="group" aria-label="常用總價上限">
+          <button data-amount="1200">1200 萬</button><button data-amount="1800">1800 萬</button><button data-amount="2500">2500 萬</button>
+        </div>
+        <div id="find-filters">
+          <label>成交期間<select id="find-period"><option value="h6">近半年</option><option value="y12">近一年</option></select></label>
+          <label>建物類型<select id="find-cat"></select></label>
+          <label>登錄坪數<select id="find-size"></select></label>
+          <label>格局<select id="find-rm"><option value="">房數不限</option><option value="1">1 房</option><option value="2">2 房</option><option value="3">3 房</option><option value="4">4 房以上</option></select></label>
+          <label class="find-ev"><input type="checkbox" id="find-ev">只看有電梯</label>
+        </div>
+        <button id="find-active" aria-controls="find-filters" hidden></button>
       </div>
       <div id="find-rent" hidden>
         <label>租屋房型<select id="find-tenant"></select></label>
         <label>地圖指標<select id="find-unit"><option value="1">月租中位數</option><option value="2">每坪月租中位數</option></select></label>
+      </div>
+      <div class="find-actions">
+        <button id="find-reset">重設條件</button>
+        <button id="find-more" aria-expanded="false" aria-controls="find-filters">更多條件</button>
       </div>
     </div>
     <div id="find-status" role="status" hidden></div>
@@ -132,6 +165,17 @@
         <div id="find-geo"></div>
         <div id="find-scale"></div>
         <div id="find-rank" hidden></div>
+        <div id="find-picks" hidden>
+          <div class="find-rank-title"><h3>預算內占比前三名</h3><span>符合預算 / 同條件筆數</span></div>
+          <div id="find-leaders"></div>
+          <div class="find-commute" hidden>
+            <select id="find-office" aria-label="依上班地點篩選前三名"></select>
+            <select id="find-time" aria-label="通勤上限" hidden>
+              <option value="15">15 分內</option><option value="30" selected>30 分內</option><option value="45">45 分內</option>
+            </select>
+          </div>
+          <small id="find-commute-note"></small>
+        </div>
       </section>
       <section class="find-detail" aria-label="行政區明細">
         <div class="find-line"><select id="find-zone" aria-label="查看行政區"></select><button id="find-inspect">在 3D 看成交 ↗</button></div>

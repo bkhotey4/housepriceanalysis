@@ -39,14 +39,15 @@ const trendColor = p => p == null ? NO_DATA : (t => t < 0 ? mix(DIV_MID, DIV_NEG
 export const S = {
   cat: "all", metric: "u", current: L.CITY, tab: "overview", year: new Date().getFullYear(),
   addr: null, pin: null, roadFilter: null, picked: null, pickMode: null, groupLast: {}, roadKw: "", bldgKw: "", bldg: null, poi: null,
-  settings: { town: true, liq: false, slide: false, fault: false, hires: true, lines: true, markers: true, landmarks: true, projects: true,
-              roads: true, labels: true, schools: true, color: "price", work: "", workKm: 5, budget: "", mode: "car", commuteMin: 20, workPt: null, autoReport: true },
+  settings: { town: true, liq: false, slide: false, fault: false, hires: true, lines: true, markers: false, landmarks: false, projects: false,
+              roads: false, labels: true, schools: false, legendCollapsed: true, color: "price", work: "", workKm: 5, budget: "", mode: "car", commuteMin: 20, workPt: null, autoReport: true },
   watch: [], txf: {},
 };
 function loadStore() {
   try {
     const d = JSON.parse(localStorage.getItem(STORE) || "{}");
-    Object.assign(S.settings, d.settings || {});
+    if (d.settings) Object.assign(S.settings, d.settings);
+    else S.settings.theme = "light";
     S.watch = Array.isArray(d.watch) ? d.watch : [];
   } catch (e) { /* 私密瀏覽等情況讀不到就用預設 */ }
 }
@@ -154,7 +155,7 @@ const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.p
 function installApp() {
   if (installEvt) {
     installEvt.prompt();
-    installEvt.userChoice.then(r => { if (r.outcome !== "accepted") toast("沒有安裝。想裝的時候再從 ☰ 選單按一次。"); }).catch(() => {});
+    installEvt.userChoice.then(r => { if (r.outcome !== "accepted") toast("沒有安裝。想裝的時候再從「設定與圖層」選單按一次。"); }).catch(() => {});
     installEvt = null; return;
   }
   if (isIOS()) toast("iPhone／iPad：用 Safari 開這個網站，按下方的「分享」按鈕（方框加向上箭頭）→「加入主畫面」→「新增」。", 12000);
@@ -176,9 +177,9 @@ export function toast(msg, ms = 4200, action = null) {
   if (ms) toastTimer = setTimeout(() => { t.hidden = true; }, ms);
 }
 
-// ------------------------------------------------------------------ 錯誤紀錄（存在這台裝置；「☰ → 問題回報」可以一鍵到 GitHub 回報）
+// ------------------------------------------------------------------ 錯誤紀錄（存在這台裝置；「設定與圖層 → 問題回報」可以一鍵到 GitHub 回報）
 // 記在手機上，並匿名送到維護者的 Google 表單（可在設定關閉）；也可以按一下帶著內容開 GitHub Issue（需要登入 GitHub）
-const ERR_KEY = "dth_errors", APP_VER = "2026-10-07a";
+const ERR_KEY = "dth_errors", APP_VER = "2026-12-27b";
 function loadErrors() { try { return JSON.parse(localStorage.getItem(ERR_KEY) || "[]"); } catch { return []; } }
 export function logError(where, err, quiet = false) {
   const e = { t: new Date().toLocaleString("sv-SE").slice(0, 19), where, msg: String((err && err.message) || err || "").slice(0, 300),
@@ -739,6 +740,13 @@ const groupOf = k => Object.keys(TAB_GROUPS).find(g => TAB_GROUPS[g].tabs.includ
 export function openTab(k) { S.tab = TAB_GROUPS[k] ? (S.groupLast[k] || TAB_GROUPS[k].tabs[0]) : k; renderPanel(); }
 export function renderPanel() {
   const name = S.current, b = D.book;
+  const page = ["cmp", "watch"].includes(S.tab) ? S.tab : "overview";
+  for (const button of document.querySelectorAll("#main-nav [data-pane]")) {
+    if (button.dataset.pane === page) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  }
+  $("#d-county").hidden = !D.county || name === L.CITY;
+  $("#d-county").textContent = D.county?.short || "";
   $("#d-name").textContent = name;
   $("#btn-city").hidden = name === L.CITY;
   $("#btn-city").textContent = D.tw ? "全" + L.CITY : "全市";
@@ -746,8 +754,8 @@ export function renderPanel() {
   $("#map-tools [data-act='home']").textContent = D.tw ? (D.county && S.current !== L.CITY ? "縣市" : "全台") : "全市";
   const bu = b.best(name, S.cat, "u"), bt = b.best(name, S.cat, "t"), tr = b.trend(name, S.cat, S.metric);
   const win = bu.window === "h6" ? "近半年" : bu.window === "y12" ? "近一年" : "";
-  const zone = name === L.CITY ? "" : (D.dmap[name].zone || "") + "｜";
-  $("#d-sub").textContent = `${zone}${L.CAT_LABEL[S.cat]}｜${win ? win + "（" + b.windowLabel(bu.window) + "）" : "近一年沒有成交"}`;
+  const zone = name === L.CITY ? "" : D.dmap[name].zone;
+  $("#d-sub").textContent = [zone, L.CAT_LABEL[S.cat], win ? win + "（" + b.windowLabel(bu.window) + "）" : "近一年沒有成交"].filter(Boolean).join(" · ");
   const trCls = tr == null ? "" : tr > 0.5 ? "up" : tr < -0.5 ? "down" : "";
   $("#kpis").innerHTML = [
     ["中位單價", bu.value == null ? "—" : bu.value.toFixed(1), "萬/坪"],
@@ -832,13 +840,13 @@ function trendSVG(series, every = 3) {
   let lo = Math.min(...vals), hi = Math.max(...vals); const pad = (hi - lo) * 0.15 || 1; lo -= pad; hi += pad;
   const W = 360, H = 170, l = 40, r = 10, t = 10, bH = 34, nmax = Math.max(...pts.map(p => p.n)) || 1;
   const step = (W - l - r) / Math.max(1, pts.length - 1), x = i => l + i * step, y = v => t + (hi - v) / (hi - lo) * (H - t - bH - 26);
-  let s = `<svg class="trend" viewBox="0 0 ${W} ${H}" role="img" aria-label="每月中位價走勢">`;
+  let s = `<svg class="trend" viewBox="0 0 ${W + 6} ${H}" role="img" aria-label="每月中位價走勢">`;
   for (const p of pts) { const h = p.n / nmax * bH; s += `<rect x="${x(p.i) - step * 0.3}" y="${H - 22 - h}" width="${step * 0.6}" height="${h}" fill="${p.partial ? "#e3e6ea" : "#c4cad1"}"/>`; }
   for (const f of [0, 0.5, 1]) { const v = hi - (hi - lo) * f, yy = y(v); s += `<line x1="${l}" x2="${W - r}" y1="${yy}" y2="${yy}" stroke="#eceff2"/><text x="${l - 5}" y="${yy + 4}" font-size="10" text-anchor="end" fill="#5b6168">${S.metric === "u" ? v.toFixed(1) : L.fmtNum(v)}</text>`; }
   const line = pts.filter(p => p.v != null && !p.partial).map(p => `${x(p.i)},${y(p.v)}`).join(" ");
   s += `<polyline fill="none" stroke="#2a78d6" stroke-width="2.2" points="${line}"/>`;
   for (const p of pts) if (p.v != null) s += `<circle cx="${x(p.i)}" cy="${y(p.v)}" r="3" fill="${p.partial ? "#fff" : "#2a78d6"}" stroke="#2a78d6"/>`;
-  pts.forEach(p => { if (p.i % every === 0 || p.i === pts.length - 1) s += `<text x="${x(p.i)}" y="${H - 8}" font-size="10" text-anchor="middle" fill="#5b6168">${p.m.slice(2).replace("-", "/")}</text>`; });
+  pts.forEach(p => { if (p.i % every === 0 || p.i === pts.length - 1) s += `<text x="${x(p.i)}" y="${H - 8}" font-size="10" text-anchor="${p.i === pts.length - 1 ? "end" : "middle"}" fill="#5b6168">${p.m.slice(2).replace("-", "/")}</text>`; });
   return s + "</svg>";
 }
 // 近一年成交的價格分佈：中位數之外，看得出價格集中在哪、預算落在第幾個百分位
@@ -977,11 +985,11 @@ function tabCalc() {
 // 第一次來：概況最上面一張簡短的引導卡，按「知道了」之後不再出現（記在這台裝置）
 function introCard() {
   if (S.settings.introSeen) return "";
-  return `<div class="intro" role="note"><b>第一次使用？三個步驟開始</b><ol>` +
+  return `<details class="guide"><summary>第一次使用房價地圖？</summary><div class="intro" role="note"><ol>` +
     `<li>🔍 上方搜尋<b>地址、路名或社區</b>，看附近的成交與行情</li>` +
     `<li>🗺️ 點地圖上的<b>柱子</b>，看那一區的走勢、價格分佈與重點</li>` +
     `<li>🧮 「<b>估價</b>」估合理價、「<b>試算</b>」算房貸與交屋要準備的錢；「<b>看屋</b>」記下在看的房子，有新成交會提醒</li></ol>` +
-    `<div class="row"><button type="button" class="btn small primary" data-act="intro-ok">知道了</button></div></div>`;
+    `<div class="row"><button type="button" class="btn small primary" data-act="intro-ok">知道了</button></div></div></details>`;
 }
 // 目前縣市學校最多的行政區與校名（學區情境卡片用）
 function schoolPick() {
@@ -994,7 +1002,7 @@ function schoolPick() {
   return dist ? { dist, names: list.slice(0, 3).map(s => s.name.replace(/[（(].*$/, "").replace(/^(國立|.{2}[市縣]立)/, "").replace("國民中學", "國中").replace("國民小學", "國小").replace("高級中學", "高中")) } : null;
 }
 function tabOverview() {
-  return introCard() + tabOverviewBody();
+  return tabOverviewBody() + introCard();
 }
 function tabOverviewBody() {
   const name = S.current, b = D.book, bt = b.best(name, S.cat, "t");
@@ -1003,6 +1011,11 @@ function tabOverviewBody() {
     `<button role="radio" data-act="span" data-span="${k}" aria-checked="${(S.settings.span === 5) === (k === 5)}">${t}</button>`).join("")}</div>` : "";
   let h = `<h2 style="margin-top:2px">${esc(name)}${long5 ? "每季" : "每月"}中位${S.metric === "u" ? "單價（萬/坪）" : "總價（萬）"}</h2>${spanSeg}` +
     (long5 ? trendSVG(ls.map(p => ({ ...p, partial: !p.full })), 4) : trendSVG(b.series(name, S.cat, S.metric)));
+  h += `<button class="finder-call" data-act="finder" aria-haspopup="dialog" aria-controls="finder">
+    <svg class="ui-icon" aria-hidden="true"><use href="#icon-filter"/></svg>
+    <span><b>依條件找房</b><small>用預算、坪數和房數篩選歷史成交</small></span>
+    <svg class="ui-icon" aria-hidden="true"><use href="#icon-arrow"/></svg>
+  </button>`;
   const c5 = L.longChange(ls, 5), c3 = L.longChange(ls, 3);
   if (c5 || c3) h += `<div class="summary">${[[c5, 5], [c3, 3]].filter(([c]) => c).map(([c, y]) =>
     `近 ${y} 年${S.metric === "u" ? "單價" : "總價"}<b class="${c.pct >= 0 ? "up" : "down"}">${c.pct >= 0 ? "漲" : "跌"} ${Math.abs(c.pct).toFixed(1)}%</b>（${c.from}→${c.to}）`).join("　")}</div>`;
@@ -1100,7 +1113,7 @@ function tabRank() {
       (has5 ? (c => `<td class="r">${c ? `${c.pct >= 0 ? "+" : ""}${c.pct.toFixed(0)}%${c.years < 5 ? "*" : ""}` : "—"}</td>`)(ch5.get(r.d.name)) : "") + `</tr>`;
   }
   return h + `</tbody></table><p class="muted">灰字是樣本少（近半年不到 5 件）。${filtersOn() ? "淡色是不符合預算／通勤條件。" : ""}` +
-    (inc ? `「年」是中位總價 ÷ 你的家庭年收入（${L.fmtNum(inc * 12 / 10000)} 萬），也就是不吃不喝幾年買得起。` : `在「☰ → 篩選 → 用收入算」填家庭月收入，這裡會多一欄「不吃不喝幾年」。`) +
+    (inc ? `「年」是中位總價 ÷ 你的家庭年收入（${L.fmtNum(inc * 12 / 10000)} 萬），也就是不吃不喝幾年買得起。` : `在「設定與圖層 → 篩選 → 用收入算」填家庭月收入，這裡會多一欄「不吃不喝幾年」。`) +
     ` 全國與各縣市的官方房價所得比：<a href="https://pip.moi.gov.tw/Publicize/Info/Index" target="_blank" rel="noopener">內政部不動產資訊平台</a>（每季發布）。</p>`;
 }
 export const needCounty = () => `<p class="muted">先在地圖上點一個縣市的柱子（或從「排行」選），才會載入那個縣市的逐筆成交、路段與社區。</p>`;
@@ -1437,7 +1450,7 @@ function applyTheme() {
   const t = S.settings.theme;
   if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
   const dark = t === "dark" || (t !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
-  document.querySelector('meta[name="theme-color"]').content = dark ? "#14857c" : "#0b5d57";      // 和頂列的顏色一致
+  document.querySelector('meta[name="theme-color"]').content = dark ? "#1b1f24" : "#ffffff";      // 和頂列的顏色一致
 }
 
 // ------------------------------------------------------------------ 底部抽屜（手機）
@@ -1536,6 +1549,12 @@ function bindSheetDrag() {
 
 // ------------------------------------------------------------------ 事件
 function bindUI() {
+  $("#main-nav").addEventListener("click", e => {
+    const page = e.target.closest("[data-pane]")?.dataset.pane;
+    if (!page || !S.ready) return;
+    openTab(page);
+    sheet(page === "overview" ? "peek" : "full");
+  });
   bindFinder({
     load: getJSON,
     retry: () => loadTx(D.txPath, D.txCurrent),
@@ -1840,6 +1859,7 @@ function bindUI() {
     if (act === "fitw") { const el = t.closest("[data-k]"); S.settings.fitW = { ...fitWeights(), [el.dataset.k]: +el.dataset.v }; saveStore(); if (S.settings.color === "fit") refreshBars(); renderPanel(); return; }
     if (act === "fit-all") { S.fitAll = true; renderPanel(); return; }
     if (act === "fit-map") { S.settings.color = S.settings.color === "fit" ? "price" : "fit"; saveStore(); refreshBars(); renderPanel(); return; }
+    if (act === "finder") { $("#btn-finder").click(); return; }
     if (act === "intro-ok") { S.settings.introSeen = true; saveStore(); renderPanel(); return; }
     if (act === "tx-retry") { if (D.txPath) { loadTx(D.txPath, D.txCurrent); renderPanel(); } return; }
     if (act === "tm-play") { tmPlay(); return; }
@@ -2190,7 +2210,7 @@ export async function main() {
   }
   applyShared(params);
   S.ready = true; syncUrl();
-  $("#btn-finder").disabled = false;
+  for (const button of document.querySelectorAll("#main-nav button")) button.disabled = false;
   if (params.get("find") === "1" && !params.get("q")) $("#btn-finder").click();
   const boot = $("#boot"); if (boot) boot.hidden = true;
   starTip();

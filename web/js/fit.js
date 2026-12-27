@@ -72,7 +72,7 @@ export function fitScores() {
 export function tabFit() {
   if (!D.districts || !D.districts.length) return `<p class="empty">資料載入中…</p>`;
   const weights = fitWeights(), budget = parseFloat(S.settings.budget) || 0, w = workPlace();
-  const missing = { budget: !budget ? "先在 ☰ → 篩選填總價預算" : "", commute: !w ? (workFar() ? `上班地點「${workFar().name}」離這裡太遠，先在「通勤」改選這附近的地點` : "先在「通勤」設上班地點") : "" };
+  const missing = { budget: !budget ? "先在 「設定與圖層 → 篩選」填總價預算" : "", commute: !w ? (workFar() ? `上班地點「${workFar().name}」離這裡太遠，先在「通勤」改選這附近的地點` : "先在「通勤」設上班地點") : "" };
   let h = `<p class="muted">依你重視的條件，把${esc(isNation() ? "各縣市" : L.CITY + "各區")}排出來，並列出加分和扣分的理由。` +
     `這不是購買建議，只是幫你決定先去哪幾區實地看。</p>`;
   h += `<div class="fit-w">` + L.FIT_CRITERIA.map(c => {
@@ -99,6 +99,6 @@ export function tabFit() {
   if (ranked.length > shown.length) h += `<div class="row"><button type="button" class="btn small" data-act="fit-all">顯示全部 ${ranked.length} 區</button></div>`;
   h += `<p class="muted">分數是「在這些區裡，符合你所選條件的程度」，不是房價會不會漲的預測。資料：內政部實價登錄（中位價、成交件數、近 5 年走勢）、` +
     `戶政司人口統計、整理的重大建設情資（影響度 4 以上；台南整理得最完整，其他縣市的建設數可能偏少）、實價登錄租賃（毛租金報酬）、通勤時間（${w ? "依你設的上班地點" : "沒設上班地點時不算"}）。` +
-    `沒有算進去的：屋況、樓層、學區、嫌惡設施、淹水與土壤液化——請看「周邊」與 ☰ 的風險圖層，並一定要實地走一趟。這不構成投資或購屋建議。</p>`;
+    `沒有算進去的：屋況、樓層、學區、嫌惡設施、淹水與土壤液化——請看「周邊」與「設定與圖層」的風險圖層，並一定要實地走一趟。這不構成投資或購屋建議。</p>`;
   return h;
 }

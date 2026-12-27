@@ -1,6 +1,6 @@
 // 依條件找房：用既有縣市資料做俯視比較。只有按「在 3D 看成交」才把條件帶到行情分頁。
 import * as L from "./logic.js";
-import { $, D, S, enterCounty, esc, isNation } from "./main.js";
+import { $, D, S, enterCounty, esc, isNation, minsTo, modeName } from "./main.js";
 
 const fmt = L.fmtNum;
 const options = pairs => pairs.map(([k, name]) => `<option value="${esc(k)}">${esc(name)}</option>`).join("");
@@ -23,9 +23,13 @@ export function bindFinder({ load, retry, inspect }) {
   const county = $("#find-county"), price = $("#find-budget"), slider = $("#find-range");
   const start = $("#find-start"), work = $("#find-work"), status = $("#find-status");
   const results = $("#find-results"), list = $("#find-rank");
+  const office = $("#find-office"), limit = $("#find-time"), picks = $("#find-picks");
+  const controls = $(".find-controls"), more = $("#find-more");
+  const defaultBudget = +price.defaultValue;
   const boundaries = new Map();
+  let places = [];
   let code, names, map, stats, selected, road, generation = 0, page = 0, roadPage = 0;
-  let renting = false, listing = false, floor = 0, ceiling = 1, budget = 2000;
+  let renting = false, listing = false, floor = 0, ceiling = 1, budget = defaultBudget;
   const cat = () => $("#find-cat").value;
   const filters = () => ({ budget, size: $("#find-size").value, rm: $("#find-rm").value,
     ev: $("#find-ev").checked, period: $("#find-period").value });
@@ -73,6 +77,12 @@ export function bindFinder({ load, retry, inspect }) {
     const changed = code !== next;
     code = next;
     names = D.districts.map(d => d.name);
+    if (changed) {
+      places = (Array.isArray(D.workplaces) ? D.workplaces : []).filter(w => (w.county || "D") === next);
+      office.innerHTML = options([["", "依通勤時間篩選前三名"], ...places.map((w, i) => [i, w.name])]);
+      $(".find-commute").hidden = !places.length;
+      limit.hidden = true;
+    }
     selected = names.includes(S.current) ? S.current : changed ? null : selected;
     picker.innerHTML = options(names.map(n => [n, n]));
     map = boundaries.get(code);
@@ -85,11 +95,11 @@ export function bindFinder({ load, retry, inspect }) {
         if (seq !== generation || !dialog.open) return;
         // 使用成交檔的區名（例：霧臺鄉）對照圖資，保留沒有成交的區域。
         map = data;
-        if (stats) drawMap();
+        if (stats) { showPicks(); drawMap(); }
       }).catch(() => {
         if (seq !== generation || !dialog.open) return;
         map = null;
-        if (stats) drawMap();
+        if (stats) { showPicks(); drawMap(); }
       });
     }
     if (!D.txs) {
@@ -98,7 +108,45 @@ export function bindFinder({ load, retry, inspect }) {
     }
   }
 
+  function toggleFilters() {
+    const expanded = controls.classList.toggle("expanded");
+    more.setAttribute("aria-expanded", String(expanded));
+    more.textContent = expanded ? "收合條件" : "更多條件";
+  }
+
+  function summarizeFilters() {
+    more.hidden = renting;
+    if (renting) return;
+    const labels = [...$("#find-filters").querySelectorAll("select")]
+      .filter(el => el.selectedIndex > 0).map(el => el.selectedOptions[0].text);
+    if ($("#find-ev").checked) labels.push("有電梯");
+    $("#find-active").hidden = !labels.length;
+    $("#find-active").textContent = labels.join(" · ");
+  }
+
+  // 直接用地圖的統計結果。通勤只影響前三名，不改變行政區分母或帶入 3D 的篩選。
+  function showPicks() {
+    picks.hidden = renting || listing || !map || !stats;
+    if (picks.hidden) return;
+    const target = places[office.value];
+    limit.hidden = !target;
+    const winners = [...stats.zones].filter(([, g]) => g.value > 0)
+      .sort(([, a], [, b]) => b.value - a.value || b.n - a.n)
+      .map(([name, g]) => {
+        const d = D.dmap[name];
+        const minutes = target && d?.lat != null && d.lng != null ? minsTo(d.lat, d.lng, target) : null;
+        return { name, g, minutes };
+      })
+      .filter(x => !target || (x.minutes != null && x.minutes <= +limit.value)).slice(0, 3);
+    $("#find-leaders").innerHTML = winners.map(({ name, g, minutes }) =>
+      `<button data-zone="${esc(name)}" aria-pressed="${name === selected}"><span>${esc(name)}</span><b>${label(g.value)}</b>` +
+      `<small>${fmt(g.hits.length)} / ${fmt(g.n)} 筆${target ? " · 約 " + minutes + " 分" : ""}</small></button>`
+    ).join("") || "<small>目前沒有符合條件的行政區</small>";
+    $("#find-commute-note").textContent = target ? `以各區中心估算${modeName()}時間，只篩選前三名。` : "同條件至少 5 筆，且有預算內成交。";
+  }
+
   function render() {
+    summarizeFilters();
     dialog.querySelectorAll("[data-find-mode]").forEach(b => pressed(b, (b.dataset.findMode === "rent") === renting));
     $("#find-buy").hidden = renting;
     $("#find-rent").hidden = !renting;
@@ -141,6 +189,7 @@ export function bindFinder({ load, retry, inspect }) {
     selected = name;
     picker.value = name;
     road = null; page = roadPage = 0;
+    showPicks();
     drawMap();
     const g = stats.zones.get(name), { total } = stats;
     const detail = renting ? `${fmt(g.n)} 筆登錄` : `${fmt(g.hits.length)} / ${fmt(g.n)} 筆符合預算`;
@@ -238,6 +287,7 @@ export function bindFinder({ load, retry, inspect }) {
 
   function setBudget(value) {
     budget = value;
+    for (const b of controls.querySelectorAll("[data-amount]")) pressed(b, +b.dataset.amount === budget);
     if (price.valueAsNumber !== value) price.value = value;
     slider.max = Math.max(6000, Math.ceil(value / 1000) * 1000);
     slider.min = Math.min(100, value);
@@ -245,6 +295,21 @@ export function bindFinder({ load, retry, inspect }) {
     slider.value = value;
     slider.setAttribute("aria-valuetext", fmt(value) + " 萬");
   }
+  function resetFilters() {
+    if (renting) {
+      $("#find-tenant").value = "2";
+      $("#find-unit").value = "1";
+    } else {
+      for (const el of $("#find-filters").querySelectorAll("select")) el.selectedIndex = 0;
+      $("#find-ev").checked = false;
+      office.value = "";
+      limit.value = "30";
+      setBudget(defaultBudget);
+    }
+    render();
+  }
+  office.addEventListener("change", showPicks);
+  limit.addEventListener("change", showPicks);
   slider.addEventListener("input", () => { setBudget(+slider.value); render(); });
   price.addEventListener("input", () => {
     if (price.validity.valid && price.valueAsNumber > 0) { setBudget(price.valueAsNumber); render(); }
@@ -252,7 +317,7 @@ export function bindFinder({ load, retry, inspect }) {
   price.addEventListener("change", () => setBudget(budget));
   county.addEventListener("change", () => showCounty(county.value));
   picker.addEventListener("change", () => selectZone(picker.value));
-  $(".find-controls").addEventListener("change", e => {
+  controls.addEventListener("change", e => {
     if (e.target.matches("select, input[type=checkbox]")) render();
   });
   dialog.addEventListener("click", e => {
@@ -262,18 +327,22 @@ export function bindFinder({ load, retry, inspect }) {
     if (el.id === "find-close") { dialog.close(); return; }
     if (d.county) { showCounty(d.county); return; }
     if ("retry" in d) { retry(); showCounty(code); return; }
+    if (el === more || el.id === "find-active") { toggleFilters(); return; }
+    if (el.id === "find-reset") { resetFilters(); return; }
+    if (d.amount) { setBudget(+d.amount); render(); return; }
     if (d.findMode) { renting = d.findMode === "rent"; render(); return; }
     if (!stats) return;
-    if (d.findView) { listing = d.findView === "list"; drawMap(); return; }
+    if (d.findView) { listing = d.findView === "list"; showPicks(); drawMap(); return; }
     if (el.id === "find-inspect") {
       dialog.close();
       inspect(selected, cat(), filters(), road);
       return;
     }
     if (d.zone) {
+      const container = el.closest("#find-leaders") || (listing || !map ? list : field);
       selectZone(d.zone);
       if (el.tagName === "BUTTON") {
-        (listing || !map ? list : field).querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
+        container.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
       }
       if (matchMedia("(max-width: 799px)").matches) $(".find-detail").scrollIntoView({ block: "nearest" });
     } else if (d.tenant) {
@@ -297,7 +366,7 @@ export function bindFinder({ load, retry, inspect }) {
     dialog.scrollTop = 0;
     if (D.tw) county.innerHTML = options(D.tw.counties.filter(c => c.has_data).map(c => [c.code, c.short]));
     if (!code || S.txf.budget) {
-      setBudget(S.txf.budget || Math.min(999999, Math.max(1, Math.round(+S.settings.budget || 2000))));
+      setBudget(S.txf.budget || Math.min(999999, Math.max(1, Math.round(+S.settings.budget || defaultBudget))));
       $("#find-period").value = S.txf.period === "y12" ? "y12" : "h6";
       $("#find-size").value = S.txf.size || "";
       $("#find-rm").value = S.txf.rm || "";

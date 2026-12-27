@@ -2104,7 +2104,7 @@ export function timeTable(lb, names, cat, metric = "u", minN = 3) {
 // 不是「推薦購買」：只是把公開資料依使用者自己的條件排序，理由都附上數字，讓使用者決定要去哪幾區實地看。
 // 每一項先換成「在這些區裡的相對位置」（0～1，越大越好），再依重要程度（0 不考慮～3 很重要）加權平均成 0～100 分。
 export const FIT_CRITERIA = [
-  { key: "budget", label: "在預算內", hint: "中位總價在預算以內（要先在 ☰ 篩選填預算）" },
+  { key: "budget", label: "在預算內", hint: "中位總價在預算以內（要先在 「設定與圖層 → 篩選」填預算）" },
   { key: "commute", label: "通勤近", hint: "到上班地點的時間（要先在「通勤」設上班地點）" },
   { key: "value", label: "單價相對低", hint: "中位單價在這些區裡比較低" },
   { key: "stable", label: "價格穩、不追高", hint: "近一季漲跌小、近幾年漲幅不過大" },
