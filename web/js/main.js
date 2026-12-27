@@ -1,6 +1,7 @@
 // 購屋深度分析（網頁版）：所有資料都是靜態檔案，計算全部在使用者的裝置上完成。
 // 有 data/tw/index.json 時是「全台版」：首頁是 22 縣市，點縣市才下載該縣市的資料；沒有就是原本的台南版。
 import * as L from "./logic.js";
+import { bindFinder } from "./finder.js";
 import { View3D, mix, WATERMARK } from "./view3d.js";
 import { buildReport } from "./report.js";
 import { fitScores, fitWeights, tabFit } from "./fit.js";
@@ -40,7 +41,7 @@ export const S = {
   addr: null, pin: null, roadFilter: null, picked: null, pickMode: null, groupLast: {}, roadKw: "", bldgKw: "", bldg: null, poi: null,
   settings: { town: true, liq: false, slide: false, fault: false, hires: true, lines: true, markers: true, landmarks: true, projects: true,
               roads: true, labels: true, schools: true, color: "price", work: "", workKm: 5, budget: "", mode: "car", commuteMin: 20, workPt: null, autoReport: true },
-  watch: [],
+  watch: [], txf: {},
 };
 function loadStore() {
   try {
@@ -528,15 +529,32 @@ export function refreshPins() {
   if (S.poi) rings.push({ lat: S.poi.lat, lng: S.poi.lng, km: 0.5, color: "#1baf7a", poi: true });
   view.pins = pins; view.rings = rings; view.request();
 }
+// 行情、路段線和逐筆清單共用同一個期間與篩選。舊版可查的未完整月份仍可從「全部」看到。
+const marketPeriod = () => S.txf.period === "all" ? ["", "9999"] : D.book.windows[S.txf.period || "y12"];
+function marketControls(search = "") {
+  const f = S.txf, tags = [];
+  if (f.budget) tags.push(`總價 ≤ ${L.fmtNum(f.budget)} 萬`);
+  if (f.size) tags.push(L.SALE_SIZES.find(([k]) => k === f.size)[1]);
+  if (f.rm) tags.push(f.rm === "4" ? "4 房以上" : f.rm + " 房");
+  if (f.ev) tags.push("有電梯");
+  const choices = [["y12", "近一年"], ["h6", "近半年"], ["all", "全部已載入紀錄"]];
+  return `<div class="row market-scope">${search}<select id="market-period" aria-label="成交期間">` +
+    choices.map(([k, label]) => `<option value="${k}"${(f.period || "y12") === k ? " selected" : ""}>${label}${k === "all" ? "" : " · " + D.book.windowLabel(k)}</option>`).join("") +
+    `</select>${tags.length ? `<span>${tags.join(" · ")}</span><button class="btn small" data-act="market-clear">清除條件</button>` : ""}</div>`;
+}
+function setMarketFilters(filters) {
+  S.txf = filters; S.txLimit = 60;
+  refreshRoads(); renderPanel();
+}
 export async function refreshRoads() {
   const name = S.current;
   view.roads = []; D.roadRange = null;
   if (!S.settings.roads || name === L.CITY || !D.txs || S.cat === "presale") { view.request(); renderLegend(); return; }
-  const data = roadsNow(name) || await loadRoads(name);
-  if (S.current !== name) return;
+  const txs = D.txs, data = roadsNow(name) || await loadRoads(name);
+  if (S.current !== name || D.txs !== txs || !S.settings.roads || S.cat === "presale") return;
   if (!data) { view.request(); return; }
-  const key = S.metric === "u" ? "u" : "t", [since, until] = D.book.windows.y12;
-  const rows = L.roadPrices(D.txs, name, S.cat, since, until);
+  const key = S.metric === "u" ? "u" : "t";
+  const rows = L.roadPrices(txs, name, S.cat, ...marketPeriod(), S.txf);
   const found = [];
   for (const r of rows) { const loc = L.locate(data, r.name); if (loc) found.push({ ...r, ...loc }); }
   let solid = found.filter(r => !r.low).map(r => r[key]);
@@ -548,7 +566,7 @@ export async function refreshRoads() {
     point: r.point, dot: !r.segments.length, label: `${r.name} ${key === "u" ? r.u.toFixed(1) : L.fmtNum(r.t)}${r.low ? "*" : ""}` }));
   if (S.addr && S.addr.district === name && !items.some(i => i.id === S.addr.road)) {
     const loc = L.locate(data, S.addr.road);
-    if (loc) items.push({ id: S.addr.road, n: 0, color: "#aeb4bb", ...loc, dot: !loc.segments.length, label: `${S.addr.road}（近一年無成交）` });
+    if (loc) items.push({ id: S.addr.road, n: 0, color: "#aeb4bb", ...loc, dot: !loc.segments.length, label: `${S.addr.road}（無符合成交）` });
   }
   view.setRoads(items);
   if (S.roadFilter) view.select("road", S.roadFilter);
@@ -578,11 +596,19 @@ function selectRoad(name, focus = true) {
   if (S.addr && S.addr.road !== name) { S.addr = null; S.pin = null; refreshPins(); }
   S.roadFilter = name; S.txLimit = 60;
   view.select("road", name);
-  if (focus) {
-    const it = view.roads.find(r => r.id === name);
-    if (it) view.flyTo(it.point[0], it.point[1], Math.max(view.zoom, ZOOM.road));
-  }
   S.tab = "tx"; renderPanel(); sheet("half");
+  if (focus && S.settings.roads && S.cat !== "presale") {
+    const dist = S.current, txs = D.txs;
+    const center = data => {
+      if (D.txs !== txs || S.current !== dist || S.roadFilter !== name || S.tab !== "tx" || S.pin) return;
+      const it = view.roads.find(r => r.id === name) || (data && L.locate(data, name));
+      if (it) view.flyTo(it.point[0], it.point[1], Math.max(view.zoom, ZOOM.road));
+    };
+    // 跨區選路時不擋住成交明細，等圖資到齊後再定位。
+    const pending = D.roads.get(roadKey(dist));
+    if (pending instanceof Promise) pending.then(center);
+    else center(pending);
+  }
 }
 
 function reportButton() { return `<button class="btn small" data-act="report">行情報告</button>`; }
@@ -744,7 +770,7 @@ export function renderPanel() {
   const body = $("#tab-body"), keepTop = body.scrollTop;
   body.setAttribute("aria-labelledby", "tab-" + S.tab);
   body.innerHTML = ({ overview: tabOverview, calc: tabCalc, fit: tabFit, rank: tabRank, commute: tabCommute, roads: tabRoads, bldg: tabBldg, tx: tabTx, value: tabValue, cmp: tabCmp, projects: tabProjects, land: tabLand, detail: tabDetail, poi: tabPoi, watch: tabWatch }[S.tab] || tabOverview)();
-  const key = [S.tab, S.current, D.county ? D.county.code : "", S.bldg, S.watchSel, S.addr ? S.addr.text : ""].join("|");
+  const key = [S.tab, S.current, D.county ? D.county.code : "", S.bldg, S.watchSel, S.addr ? S.addr.text : "", S.tab === "tx" ? S.roadFilter : ""].join("|");
   body.scrollTop = key === renderPanel.lastKey ? keepTop : 0;
   renderPanel.lastKey = key;
   const on = $("#tabs [aria-selected='true']");
@@ -1081,18 +1107,19 @@ export const needCounty = () => `<p class="muted">先在地圖上點一個縣市
 function tabRoads() {
   if (isNation()) return needCounty();
   if (!D.txs) return txLoading();
-  const [since, until] = D.book.windows.y12, kw = S.roadKw.trim();
+  const [since, until] = marketPeriod(), kw = S.roadKw.trim(), kind = S.cat === "presale" ? "建案" : "路段";
   let list, note;
   if (S.current === L.CITY) {
-    list = kw ? L.searchRoads(D.txs, kw, S.cat, since, 200, until) : [];
-    note = kw ? `全市路名含「${esc(kw)}」的路段 ${list.length} 個，點一列會到那一區。` : "輸入路名（例如「中山路」）搜尋全市；或先選一個行政區，列出區內所有路段。";
+    list = kw ? L.searchRoads(D.txs, kw, S.cat, since, 200, until, S.txf) : [];
+    note = kw ? `名稱含「${esc(kw)}」的${kind} ${list.length} 個，點一列查看成交。` : `輸入關鍵字搜尋${kind}，或先選一個行政區。`;
   } else {
-    list = L.roadPrices(D.txs, S.current, S.cat, since, until);
+    list = L.roadPrices(D.txs, S.current, S.cat, since, until, S.txf);
     if (kw) list = list.filter(r => r.name.includes(kw));
-    note = `${esc(S.current)}近一年有成交的${S.cat === "presale" ? "建案" : "路段"} ${list.length} 個（灰字不到 3 件），點一列看逐筆成交並在地圖上標出來。`;
+    note = `${esc(S.current)}有符合條件的${kind} ${list.length} 個（灰字不到 3 件），點一列看逐筆成交。`;
   }
   const city = S.current === L.CITY, eat = S.cat !== "presale" && D.shops && D.shops.roads;     // 餐飲欄：稅籍登記的店家數
-  let h = `<div class="row"><input type="search" id="road-kw" placeholder="路名，例如：中山路" value="${esc(kw)}"></div><p class="muted">${note}</p>`;
+  let h = marketControls(`<input type="search" id="road-kw" aria-label="搜尋${kind}" placeholder="${S.cat === "presale" ? "建案名稱" : "輸入路名"}" value="${esc(kw)}">`) +
+    `<p class="muted">${note}</p>`;
   if (!list.length) return h;
   h += `<table class="list"><thead><tr>${city ? "<th>區</th>" : ""}<th>${S.cat === "presale" ? "建案" : "路段"}</th><th class="r">件</th><th class="r">萬/坪</th><th class="r">總價</th><th class="r">最近</th>${eat ? `<th class="r">餐飲</th>` : ""}</tr></thead><tbody>`;
   for (const r of list.slice(0, 300)) {
@@ -1180,9 +1207,8 @@ function tabBldg() {
 }
 function txRows() {
   const name = S.current;
-  const f = S.txf || {};
-  let rows = D.txs.filter(x => (name === L.CITY || x.dist === name) && L.inCat(x, S.cat) && L.txFilter(x, f));
-  if (S.roadFilter && name !== L.CITY) rows = rows.filter(x => (S.cat === "presale" ? (x.proj || "未命名建案") : x.road) === S.roadFilter);
+  let rows = L.marketRows(D.txs, name === L.CITY && !S.roadFilter ? null : name, S.cat, ...marketPeriod(), S.txf);
+  if (S.roadFilter) rows = rows.filter(x => L.tradeGroup(x, S.cat) === S.roadFilter);
   const q = S.addr && S.addr.district === name && S.roadFilter === S.addr.road && S.cat !== "presale" ? S.addr : null;
   return { q, ranked: q ? L.rankByAddress(rows, q) : rows.map(x => ({ level: 1, x })) };
 }
@@ -1194,7 +1220,7 @@ function tabTx() {
   const count = Math.min(ranked.length, Math.min(maxLimit, S.txLimit || 60));
   const shown = ranked.slice(0, count);
   S.txShown = shown.map(r => r.x);
-  let h = "";
+  let h = marketControls();
   if (q) {
     const st = L.addressSummary(ranked), part = (t, g) => `${t} ${g.n} 筆：中位單價 ${g.u.toFixed(1)} 萬/坪、總價 ${L.fmtNum(g.t)} 萬`;
     const lines = [`<b>${esc(q.district)} ${esc(L.describe(q))}</b>｜${L.CAT_LABEL[S.cat]}`];
@@ -1210,7 +1236,7 @@ function tabTx() {
     if (S.pin) h += poiButton(S.pin.lat, S.pin.lng, S.pin.label).replace("</div>", reportButton() + "</div>");
   } else {
     const scope = S.roadFilter ? `${S.current} ${S.roadFilter}` : S.current;
-    h += `<p class="muted">${esc(scope)}｜${L.CAT_LABEL[S.cat]}｜共 ${ranked.length} 筆，列出最近 ${Math.min(300, ranked.length)} 筆（已排除親友等特殊交易）。點一列在地圖上標出大概位置。</p>`;
+    h += `<p class="muted">${esc(scope)}｜${L.CAT_LABEL[S.cat]}｜共 ${ranked.length} 筆，已列出 ${count} 筆${ranked.length > maxLimit ? "（最多顯示最近 300 筆）" : ""}。已排除親友等特殊交易，點一列在地圖上標出大概位置。</p>`;
   }
   if (S.roadFilter) h += `<div class="row"><button class="btn small" data-act="clear-road">顯示全區</button></div>`;
   if (S.roadFilter && S.cat !== "presale" && S.current !== L.CITY) h += roadShopsLine(S.current, S.roadFilter);
@@ -1510,6 +1536,19 @@ function bindSheetDrag() {
 
 // ------------------------------------------------------------------ 事件
 function bindUI() {
+  bindFinder({
+    load: getJSON,
+    retry: () => loadTx(D.txPath, D.txCurrent),
+    inspect(name, cat, filters, road) {
+      S.cat = cat; S.txf = filters; S.roadKw = ""; S.pendingAddr = null;
+      $("#seg-cat").querySelectorAll("button").forEach(b => b.setAttribute("aria-checked", b.dataset.cat === cat));
+      S.tab = "tx";
+      refreshBars();
+      selectDistrict(name);
+      if (road) selectRoad(road);
+      else sheet("half");
+    },
+  });
   $("#seg-cat").innerHTML = L.CATS.map(([k, t]) => `<button role="radio" data-cat="${k}" aria-checked="${S.cat === k}">${t.replace("大樓／華廈", "大樓").replace("全部合併", "全部")}</button>`).join("");
   $("#seg-metric").innerHTML = [["u", "單價"], ["t", "總價"]].map(([k, t]) => `<button role="radio" data-metric="${k}" aria-checked="${S.metric === k}">${t}</button>`).join("");
   $("#chips").addEventListener("click", e => {
@@ -1744,7 +1783,7 @@ function bindUI() {
     if (tr && tr.dataset.road) {
       const dist = tr.dataset.rdist, pend = S.pendingAddr;
       if (pend && tr.dataset.road === pend.road) { S.roadKw = ""; await showAddress({ ...pend, district: dist }); return; }
-      if (dist !== S.current) { S.roadKw = ""; selectDistrict(dist); await refreshRoads(); }
+      if (dist !== S.current) { S.roadKw = ""; selectDistrict(dist); }
       selectRoad(tr.dataset.road); return;
     }
     if (tr && tr.dataset.tx != null) {
@@ -1806,7 +1845,8 @@ function bindUI() {
     if (act === "tm-play") { tmPlay(); return; }
     if (act === "tm-stop") { tmStop(); tmUi(); return; }
     if (act === "span") { S.settings.span = +t.closest("[data-span]").dataset.span; saveStore(); const sc = $("#tab-body").scrollTop; renderPanel(); $("#tab-body").scrollTop = sc; return; }
-    if (act === "txf") { const el = t.closest("[data-k]"); S.txf = { ...(S.txf || {}), [el.dataset.k]: el.dataset.v }; renderPanel(); return; }
+    if (act === "market-clear") { setMarketFilters({ period: S.txf.period }); return; }
+    if (act === "txf") { setMarketFilters({ ...S.txf, rm: t.closest("[data-v]").dataset.v }); return; }
     const incChip = t.closest(".income-chip");
     if (incChip) {
       S.settings.incomeMonthly = incChip.dataset.income;
@@ -1855,7 +1895,8 @@ function bindUI() {
     if (e.target.dataset && e.target.dataset.set) { onSetting(e.target); renderPanel(); return; }
     if (e.target.id === "area-ym") { S.areaYm = e.target.value; renderPanel(); return; }
     if (S.tab === "watch" && watchChange(e.target)) return;
-    if (e.target.hasAttribute && e.target.hasAttribute("data-txf-ev")) { S.txf = { ...(S.txf || {}), ev: e.target.checked }; renderPanel(); return; }
+    if (e.target.id === "market-period") { setMarketFilters({ ...S.txf, period: e.target.value }); return; }
+    if (e.target.hasAttribute && e.target.hasAttribute("data-txf-ev")) { setMarketFilters({ ...S.txf, ev: e.target.checked }); return; }
     if (e.target.id === "cmp-county") { S.cmpPick = e.target.value; const sc = $("#tab-body").scrollTop; renderPanel(); $("#tab-body").scrollTop = sc; return; }
     if (e.target.dataset && e.target.dataset.val) {
       S.settings.val = Object.assign(valState(), { [e.target.dataset.val]: e.target.value.trim() }); saveStore();
@@ -1906,7 +1947,7 @@ function bindUI() {
       clearTimeout(S._cmT); S._cmT = setTimeout(() => { const sc = $("#tab-body").scrollTop; renderPanel(); $("#tab-body").scrollTop = sc; }, 150);
     }
     if (e.target.id === "bldg-kw") { S.bldgKw = e.target.value; clearTimeout(S._bkT); S._bkT = setTimeout(() => { const pos = e.target.selectionStart; renderPanel(); const i = $("#bldg-kw"); i.focus(); i.setSelectionRange(pos, pos); }, 350); }
-    if (e.target.id === "road-kw") { S.roadKw = e.target.value; clearTimeout(S._kwT); S._kwT = setTimeout(() => { const pos = e.target.selectionStart; renderPanel(); const i = $("#road-kw"); i.focus(); i.setSelectionRange(pos, pos); }, 350); }
+    if (e.target.id === "road-kw") { S.roadKw = e.target.value; clearTimeout(S._kwT); S._kwT = setTimeout(() => { if (!e.target.isConnected) return; const pos = e.target.selectionStart; renderPanel(); const i = $("#road-kw"); i.focus(); i.setSelectionRange(pos, pos); }, 350); }
     if (e.target.id === "tm-range") {
       const t = tmTable(); if (!t) return;
       if (!S.tm) S.tm = { i: 0 };
@@ -1938,6 +1979,7 @@ function coreExtent(districts, book) {
   return extentOf(core, 5);
 }
 function resetSelection() {
+  S.txf = {}; S.txLimit = 60;
   if (S.tm) { if (S.tm.timer) clearInterval(S.tm.timer); S.tm = null; }      // 換縣市：時光機回到現在
   S.roadFilter = null; S.addr = null; S.pin = null; S.bldg = null; S.picked = null; S.pendingAddr = null; S.roadKw = ""; S.bldgKw = "";
   if (S.poi) { S.poi = null; refreshPois(); }
@@ -2148,6 +2190,8 @@ export async function main() {
   }
   applyShared(params);
   S.ready = true; syncUrl();
+  $("#btn-finder").disabled = false;
+  if (params.get("find") === "1" && !params.get("q")) $("#btn-finder").click();
   const boot = $("#boot"); if (boot) boot.hidden = true;
   starTip();
   intelP.then(intel => {

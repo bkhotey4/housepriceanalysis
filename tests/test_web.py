@@ -230,6 +230,64 @@ class WebAppTest(unittest.TestCase):
                 self.assertEqual((jb["value"], jb["n"]), (b["value"], b["n"]), (d, cat))
                 self.assertEqual(pg.evaluate("([d, c]) => __app.D.book.trend(d, c, 'u')", [d, cat]), book.trend(d, cat, "u"))
 
+    def test_finder_and_market_scope(self):
+        """同路段含跨期、超預算、預售及不同格局，確認從地圖到成交只計入同一批。"""
+        pg = self.open(phone=False)
+        pg.evaluate("""() => {
+          const {D, selectDistrict} = __app;
+          const [first, last] = D.book.windows.h6;
+          const sale = {dist:'善化區', cat:'apt', btype:'大樓', addr:'中正路1號', road:'中正路',
+            date:last+'-01', ym:last, tw:2000, ping:20, u:80, rm:2, ev:1};
+          D.txs = [{}, {ym:first}, {ping:39.99}, {tw:2001}, {tw:3000}, {ev:2}, {rm:1}, {ping:40}, {ping:19},
+            {ym:D.book.windows.y12[0]}, {ym:'2099-01'}, {ym:'2000-01'}, {presale:true,proj:'測試建案'},
+            {dist:'永康區'}].map(x=>({...sale, ...x}));
+          selectDistrict('善化區', false);
+        }""")
+        pg.click("#btn-finder")
+        pg.wait_for_selector("#find-geo path[data-zone='善化區']")
+        pg.select_option("#find-size", "medium")
+        pg.select_option("#find-rm", "2")
+        pg.check("#find-ev")
+        self.assertIn("3 / 5 筆", pg.inner_text("#find-summary"))
+        self.assertIn("60.0%", pg.inner_text("#find-summary"))
+        self.assertIn("66.7%", pg.inner_text("#find-summary"))   # 全市 4/6
+        pg.click("#finder [data-find-view=list]")
+        self.assertIn("—", pg.inner_text("#find-rank [data-zone='永康區']"))
+        pg.click("#find-results [data-road='中正路']")
+        self.assertIn("3 筆符合", pg.inner_text("#find-results"))
+        pg.click("#find-inspect")
+        self.assertEqual(pg.locator("#tab-body tr[data-tx]").count(), 3)
+        self.assertEqual(pg.input_value("#market-period"), "h6")
+        for period, count in [("h6", 3), ("y12", 4), ("all", 6)]:
+            open_tab(pg, "roads")
+            pg.select_option("#market-period", period)
+            row = pg.locator("#tab-body tr[data-road='中正路']")
+            self.assertEqual(row.locator("td").nth(1).inner_text(), str(count))
+            row.click()
+            self.assertIn(f"共 {count} 筆", pg.inner_text("#tab-body"))
+            self.assertEqual(pg.locator("#tab-body tr[data-tx]").count(), count)
+        pg.click("[data-act=market-clear]")
+        pg.select_option("#market-period", "y12")
+        self.assertIn("共 10 筆", pg.inner_text("#tab-body"))
+        pg.click("#seg-cat [data-cat=presale]")
+        open_tab(pg, "roads")
+        pg.click("#tab-body tr[data-road='測試建案']")
+        self.assertIn("共 1 筆", pg.inner_text("#tab-body"))
+
+    def test_finder_phone_without_boundaries(self):
+        pg = self.open()
+        pg.route("**/boundaries/D.json", lambda r: r.abort())
+        pg.click("#btn-finder")
+        pg.wait_for_selector("#find-rank [data-zone='善化區']")
+        self.assertFalse(pg.is_enabled("#finder [data-find-view=map]"))
+        pg.click("#find-rank [data-zone='善化區']")
+        self.assertEqual(pg.input_value("#find-zone"), "善化區")
+        self.assertTrue(pg.eval_on_selector("#finder", "el => el.scrollWidth <= el.clientWidth"))
+        pg.keyboard.press("Escape")
+        pg.wait_for_selector("#finder", state="hidden")
+        self.assertTrue(pg.is_visible("#map"))
+        self.assertEqual(pg.evaluate("__app.S.current"), "台南市")
+
     def test_phone_flow(self):
         pg = self.open(phone=True)
         # 點房價柱 -> 選到那一區、地圖滑過去
@@ -1004,6 +1062,35 @@ class TaiwanWebTest(unittest.TestCase):
         cls.pw.stop()
         cls.httpd.shutdown()
         shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def test_finder_county_and_rent(self):
+        ctx = self.browser.new_context(viewport={"width": 375, "height": 812}, is_mobile=True, has_touch=True)
+        self.addCleanup(ctx.close)
+        ctx.route("https://**/*", lambda r: r.abort())
+        page = ctx.new_page()
+        page.goto(self.url)
+        page.wait_for_function("window.__app && __app.D.tw")
+        page.click("#btn-finder")
+        self.assertTrue(page.is_visible("#find-start button[data-county=A]"))
+        self.assertIsNone(page.evaluate("__app.D.txs"))
+        page.click("#find-start button[data-county=A]")
+        page.wait_for_selector("#find-geo button[data-zone='大安區']")
+        page.click("#finder [data-find-mode=rent]")
+        page.select_option("#find-tenant", "3")
+        page.select_option("#find-zone", "大安區")
+        rent = page.evaluate("__app.D.rent.data['大安區'].rooms['3']")
+        self.assertIn(f"{rent[1]:,} 元/月", page.inner_text("#find-summary"))
+        page.select_option("#find-unit", "2")
+        self.assertIn(f"{rent[2]:,} 元/坪/月", page.inner_text("#find-summary"))
+        page.select_option("#find-zone", "中正區")
+        self.assertIn("樣本不足", page.inner_text("#find-summary"))
+        page.select_option("#find-county", "D")
+        page.click("#finder [data-find-mode=buy]")
+        page.wait_for_selector("#find-geo button[data-zone]")
+        self.assertEqual(page.evaluate("__app.D.county.code"), "D")
+        self.assertNotIn("大安區", page.inner_text("#find-zone"))
+        page.click("#find-close")
+        self.assertTrue(page.is_visible("#map"))
 
     def test_nation_and_counties(self):
         ctx = self.browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)

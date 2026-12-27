@@ -154,40 +154,74 @@ export function inCat(x, cat) {
   return cat === "all" || x.cat === cat;
 }
 
+// 行情分頁、3D 路線與找房地圖共用。日期只看年月，包含起訖兩個月。
+export const SALE_SIZES = [["", "不限坪數"], ["small", "未滿 20 坪"], ["medium", "20 至未滿 40 坪"],
+  ["large", "40 至未滿 60 坪"], ["xl", "60 坪以上"]];
+export function txFilter(x, f) {
+  if (f.rm && !(f.rm === "4" ? x.rm >= 4 : x.rm === +f.rm)) return false;
+  if (f.ev && x.ev !== 1) return false;
+  if (f.size) {
+    const size = x.ping < 20 ? "small" : x.ping < 40 ? "medium" : x.ping < 60 ? "large" : "xl";
+    if (!(x.ping > 0) || size !== f.size) return false;
+  }
+  return !f.budget || x.tw <= f.budget;
+}
+export const tradeGroup = (x, cat) => cat === "presale" ? (x.proj || "未命名建案") : (x.road || "其他");
+export function marketRows(txs, district, cat, since, until, filters = {}) {
+  return txs.filter(x => (!district || x.dist === district) && x.ym >= since && x.ym <= until &&
+    inCat(x, cat) && txFilter(x, filters));
+}
+// 分母限定相同期間、房型、坪數與設備，只有分子再套用總價。全縣市以筆數加總。
+export function budgetStats(txs, districts, cat, period, filters) {
+  const { budget, ...base } = filters;
+  const empty = () => ({ n: 0, hits: [], value: null });
+  const zones = new Map(districts.map(name => [name, empty()])), total = empty();
+  for (const x of marketRows(txs, null, cat, ...period, base)) {
+    const zone = zones.get(x.dist);
+    // 新竹市、嘉義市有只登記到市的交易，計入全市但不推估行政區。
+    total.n++;
+    if (zone) zone.n++;
+    if (x.tw <= budget) { zone?.hits.push(x); total.hits.push(x); }
+  }
+  for (const g of [total, ...zones.values()]) if (g.n >= MIN_N) g.value = g.hits.length / g.n;
+  return { zones, total };
+}
 function groupStats(rows) {
   return { n: rows.length, u: pyRound(median(rows.map(x => x.u)), 1),
            t: pyRound(median(rows.map(x => x.tw))), last: rows.reduce((m, x) => x.date > m ? x.date : m, ""),
            low: rows.length < 3 };
 }
 // 某區某房型各路段的件數與中位價（預售屋以建案分組）
-export function roadPrices(txs, district, cat, sinceYm, untilYm = "9999") {
+export function groupTrades(rows, cat, includeOther = false) {
   const groups = new Map();
-  for (const x of txs) {
-    if (x.dist !== district || x.ym < sinceYm || x.ym > untilYm || !inCat(x, cat)) continue;
-    const key = cat === "presale" ? (x.proj || "未命名建案") : x.road;
-    if (!key || key === "其他") continue;
+  for (const x of rows) {
+    const key = tradeGroup(x, cat);
+    if (!includeOther && key === "其他") continue;
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(x);
   }
   const out = [];
-  for (const [name, rows] of groups) out.push({ name, dist: district, ...groupStats(rows) });
+  for (const [name, group] of groups) out.push({ name, dist: group[0].dist, ...groupStats(group) });
   out.sort((a, b) => b.n - a.n || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   return out;
 }
-export function searchRoads(txs, kw, cat, sinceYm, limit = 200, untilYm = "9999") {
+export function roadPrices(txs, district, cat, sinceYm, untilYm = "9999", f = {}) {
+  return groupTrades(marketRows(txs, district, cat, sinceYm, untilYm, f), cat);
+}
+export function searchRoads(txs, kw, cat, sinceYm, limit = 200, untilYm = "9999", f = {}) {
   kw = kw.trim();
   if (!kw) return [];
   const groups = new Map();
-  for (const x of txs) {
-    if (x.ym < sinceYm || x.ym > untilYm || !inCat(x, cat) || !x.road.includes(kw)) continue;
-    const key = x.dist + "|" + x.road;
+  for (const x of marketRows(txs, null, cat, sinceYm, untilYm, f)) {
+    const name = tradeGroup(x, cat);
+    if (!name.includes(kw)) continue;
+    const key = x.dist + "|" + name;
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(x);
   }
   const out = [];
-  for (const [key, rows] of groups) {
-    const [dist, name] = key.split("|");
-    out.push({ dist, name, ...groupStats(rows) });
+  for (const rows of groups.values()) {
+    out.push({ dist: rows[0].dist, name: tradeGroup(rows[0], cat), ...groupStats(rows) });
   }
   out.sort((a, b) => b.n - a.n || a.dist.localeCompare(b.dist) || a.name.localeCompare(b.name));
   return out.slice(0, limit);
@@ -616,12 +650,6 @@ export function roomStats(txs, district, cat, endYm, minN = 3) {
       : { label, n: rows.length, t: null, ping: null, u: null };
   });
   return bands.some(b => b.t != null) ? { bands, since } : null;
-}
-// 成交清單的篩選：房數（"1"～"3"、"4"＝4 房以上）、只看有電梯
-export function txFilter(x, f) {
-  if (f.rm && !(f.rm === "4" ? x.rm >= 4 : x.rm === +f.rm)) return false;
-  if (f.ev && x.ev !== 1) return false;
-  return true;
 }
 
 // ------------------------------------------------------------------ 到其他平台找物件（用 Google 站內搜尋，不爬取對方網站）

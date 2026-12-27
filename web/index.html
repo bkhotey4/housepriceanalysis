@@ -40,6 +40,10 @@
     </form>
     <div id="search-sug" class="search-dropdown" hidden></div>
   </div>
+  <button id="btn-finder" aria-haspopup="dialog" aria-controls="finder" disabled>
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M2 5h9m5 0h2M2 14h3m5 0h8"/><circle cx="13.5" cy="5" r="2.5"/><circle cx="7.5" cy="14" r="2.5"/></svg>
+    依條件找房
+  </button>
   <button id="btn-menu" class="icon" aria-label="設定與圖層" title="設定與圖層" aria-haspopup="dialog" aria-controls="menu" aria-expanded="false">☰</button>
 </header>
 
@@ -90,6 +94,54 @@
   </div>
 </main>
 
+<dialog id="finder" aria-labelledby="find-title">
+  <header class="find-top">
+    <h2 id="find-title">依條件找房</h2>
+    <select id="find-county" aria-label="找房縣市"></select>
+    <button id="find-close" autofocus>返回 3D 地圖</button>
+  </header>
+  <div id="find-start"></div>
+  <div id="find-work" hidden>
+    <div class="find-controls">
+      <div class="find-toggle" role="group" aria-label="行情類別">
+        <button data-find-mode="buy" aria-pressed="true">買房</button><button data-find-mode="rent" aria-pressed="false">租金行情</button>
+      </div>
+      <div id="find-buy">
+        <div class="find-price">
+          <label>總價上限 <input type="number" min="1" max="999999" step="1" inputmode="numeric" id="find-budget" value="2000"> 萬</label>
+          <input type="range" id="find-range" min="100" max="6000" step="50" aria-label="調整總價上限（萬）">
+        </div>
+        <label>成交期間<select id="find-period"><option value="h6">近半年</option><option value="y12">近一年</option></select></label>
+        <label>建物類型<select id="find-cat"></select></label>
+        <label>登錄坪數<select id="find-size"></select></label>
+        <label>格局<select id="find-rm"><option value="">房數不限</option><option value="1">1 房</option><option value="2">2 房</option><option value="3">3 房</option><option value="4">4 房以上</option></select></label>
+        <label class="find-ev"><input type="checkbox" id="find-ev">只看有電梯</label>
+      </div>
+      <div id="find-rent" hidden>
+        <label>租屋房型<select id="find-tenant"></select></label>
+        <label>地圖指標<select id="find-unit"><option value="1">月租中位數</option><option value="2">每坪月租中位數</option></select></label>
+      </div>
+    </div>
+    <div id="find-status" role="status" hidden></div>
+    <div id="find-layout">
+      <section class="find-map" aria-label="行政區比較">
+        <div class="find-line">
+          <div><h3 id="find-measure"></h3><span id="find-window"></span></div>
+          <div class="find-toggle" role="group" aria-label="比較檢視"><button data-find-view="map">地圖</button><button data-find-view="list">列表</button></div>
+        </div>
+        <div id="find-geo"></div>
+        <div id="find-scale"></div>
+        <div id="find-rank" hidden></div>
+      </section>
+      <section class="find-detail" aria-label="行政區明細">
+        <div class="find-line"><select id="find-zone" aria-label="查看行政區"></select><button id="find-inspect">在 3D 看成交 ↗</button></div>
+        <div id="find-summary" aria-live="polite"></div>
+        <div id="find-results"></div>
+      </section>
+    </div>
+    <footer><span id="find-note"></span>　區界取自<a href="https://data.gov.tw/dataset/7441" target="_blank" rel="noopener">內政部國土測繪中心</a>（2023 年簡化圖，<a href="https://data.gov.tw/license" target="_blank" rel="noopener">政府資料開放授權條款第 1 版</a>）。</footer>
+  </div>
+</dialog>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>
