@@ -2221,17 +2221,6 @@ export async function main() {
   });
   if (params.get("q")) { $("#q").value = params.get("q"); const t0 = Date.now(), wait = () => (D.tw || D.txs) && D.intelReady ? search(params.get("q")) : (D.txErr || Date.now() - t0 > 60000) ? null : setTimeout(wait, 200); wait(); }
   getJSON("data/status.json").then(st => { D.status = st; if (!st.ok) $("#btn-menu").classList.add("has-err"); }).catch(() => {});
-  if ("serviceWorker" in navigator && location.protocol === "https:") {
-    // 程式檔先用快取開（離線也能用、開得快），新版本在背景下載；下載好就提示使用者重新整理，而不是默默等到下次開
-    let hadController = !!navigator.serviceWorker.controller;
-    navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (hadController) toast("網站有新版本。", 0, { label: "重新整理", run: () => location.reload() });
-      hadController = true;
-    });
-    navigator.serviceWorker.register("sw.js").then(reg => {
-      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg.update().catch(() => {}); });
-    }).catch(() => {});
-  }
   window.__app = { openTab, S, D, view, search, selectDistrict, pick, L, enterCounty, enterNation, logError, shareUrl, renderSuggestions, selectSuggestion, hideSuggestions, minsTo, sheet };   // 測試用
 }
 main().catch(err => { const bm = document.querySelector("#boot-msg"); if (bm) { bm.textContent = "載入失敗，請重新整理再試一次。"; document.querySelector("#boot .spin")?.remove(); }

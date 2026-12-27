@@ -59,9 +59,11 @@ if [ -f web/data/tw/index.json ]; then
 fi
 step check   "資料檢查"                   1 python tools/check_data.py --require-tw 18
 
-# 離線快取的版本號帶上 commit 和時間：每次部署（程式或資料有變）使用者都會收到「有新版本」提示
+# 頁面和離線快取共用同一個發布版本，瀏覽器據此判斷是否需要自動重載。
 STAMP="$(git rev-parse --short HEAD 2>/dev/null || echo local)-$(date +%Y%m%d%H%M)"
-sed -i -E "s/^const VERSION = \"([^\"-]+)[^\"]*\";/const VERSION = \"\1-$STAMP\";/" web/sw.js
+RELEASE="v16-$STAMP"
+sed -i -E "s/^const VERSION = \"[^\"]*\";/const VERSION = \"$RELEASE\";/" web/sw.js
+sed -i -E "s/data-release=\"[^\"]*\"/data-release=\"$RELEASE\"/" web/index.html web/trend.html
 sed -i -E "s/APP_VER = \"[^\"]*\"/APP_VER = \"$STAMP\"/" web/js/main.js        # 錯誤回報裡的版本號也跟著部署更新
 
 python tools/ci_report.py "$EVENT"
