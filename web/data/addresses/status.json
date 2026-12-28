@@ -1,0 +1,115 @@
+{
+  "checked_at": "2026-12-28",
+  "counties": {
+    "A": {
+      "month": "2026-12",
+      "updated_at": "2026-12-28",
+      "state": "current"
+    },
+    "F": {
+      "month": "2026-11",
+      "updated_at": "2026-12-28",
+      "state": "current"
+    },
+    "C": {
+      "month": "2026-06",
+      "updated_at": "2026-12-28",
+      "state": "current"
+    },
+    "H": {
+      "month": "2026-11",
+      "updated_at": "2026-12-28",
+      "state": "current"
+    },
+    "O": {
+      "month": "2025-01",
+      "updated_at": "2026-12-28",
+      "state": "current"
+    },
+    "J": {
+      "month": "2026-06",
+      "updated_at": "2026-12-28",
+      "state": "current"
+    },
+    "G": {
+      "month": "2026-12",
+      "updated_at": "2026-12-28",
+      "state": "current"
+    },
+    "K": {
+      "month": "2026-06",
+      "updated_at": "2026-12-28",
+      "state": "current"
+    },
+    "B": {
+      "month": "2026-11",
+      "updated_at": "2026-12-28",
+      "state": "retained"
+    },
+    "N": {
+      "month": "2026-06",
+      "updated_at": "2026-12-28",
+      "state": "current"
+    },
+    "M": {
+      "month": "2026-10",
+      "updated_at": "2026-12-28",
+      "state": "current"
+    },
+    "P": {
+      "month": "2025-05",
+      "updated_at": "2026-12-28",
+      "state": "current"
+    },
+    "I": {
+      "month": "2026-12",
+      "updated_at": "2026-12-28",
+      "state": "current"
+    },
+    "Q": {
+      "month": "2026-09",
+      "updated_at": "2026-12-28",
+      "state": "current"
+    },
+    "D": {
+      "month": "2025",
+      "updated_at": "2026-12-28",
+      "state": "current"
+    },
+    "E": {
+      "month": "2026-06",
+      "updated_at": "2026-12-28",
+      "state": "current"
+    },
+    "T": {
+      "month": "2026-09",
+      "updated_at": "2026-12-28",
+      "state": "current"
+    },
+    "U": {
+      "month": "2026-09",
+      "updated_at": "2026-12-28",
+      "state": "current"
+    },
+    "V": {
+      "month": "2026-09",
+      "updated_at": "2026-12-28",
+      "state": "current"
+    },
+    "X": {
+      "month": "2026-10",
+      "updated_at": "2026-12-28",
+      "state": "current"
+    },
+    "W": {
+      "month": "2026-12",
+      "updated_at": "2026-12-28",
+      "state": "current"
+    },
+    "Z": {
+      "month": "2026-12",
+      "updated_at": "2026-12-28",
+      "state": "current"
+    }
+  }
+}
