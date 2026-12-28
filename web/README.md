@@ -20,7 +20,19 @@
 * 宜蘭縣及連江縣僅有部分門牌。兩縣的索引分開存放，資料取自 [Geofabrik 臺灣摘錄](https://download.geofabrik.de/asia/taiwan.html) 的 © OpenStreetMap 貢獻者，衍生資料庫依 [ODbL 1.0](https://www.openstreetmap.org/copyright) 提供。使用門牌節點與標有門牌的封閉建物頂點平均位置。
 * 本站統一字形、行政區與巷弄格式，將 WGS84 經緯度保留六位小數，排除座標衝突及不明門牌。無地面層資料時，僅使用樓層座標一致的門牌。搜尋時只載入最近查詢的一區，無須外部地址查詢服務。
 
-更新資料時，依 `sources.json` 的 `data` 下載對應的原檔至網站目錄外，存成 `file` 指定的檔名。若更新期別，請核對來源、同步更新月份與 SHA-256。重建宜蘭和連江須安裝 Python 套件 `osmium`。於專案根目錄執行 `python tools/build_house_numbers.py 原始檔目錄` 或指定縣市，例如 `python tools/build_house_numbers.py 原始檔目錄 A B`。確認測試通過再提交 `web/data/addresses/`。實價登錄排程不重建門牌索引。
+### 每月自動檢查
+
+[網頁版部署與資料更新](../.github/workflows/pages.yml) 每月 15 日台灣時間 09:17 檢查 22 縣市，第一次沒有門牌狀態檔時也會執行。其他部署沿用已驗證的索引。要提早檢查，可在 GitHub Actions 的「Run workflow」選擇 main 並勾選門牌更新。
+
+* 19 縣市追蹤 OpenAddresses 的版本化 ZIP 連結，來源整理進度可能落後地方政府。臺中市從市府公開目錄找最新年度和月份的門牌檔。宜蘭、連江共用一份 Geofabrik 臺灣摘錄，先比對檔案校驗值。只有上游版本變動時才下載原始資料。
+* 每個縣市獨立重建及比對。缺少行政區、單區筆數減少超過 10%，或超過 20% 舊門牌消失或大幅移位時，保留該縣市上次通過的資料。異常會記錄到 GitHub 自動回報 Issue 和 `logs/ci/latest.md`，其他縣市仍可更新。全部索引測試與網站資料檢查通過後才存回並部署。
+* 在「圖層 → 全台門牌更新紀錄」查看每縣市的資料期別和本站更新日。最近檢查日記錄排程實際執行日。若沒有新資料，本站更新日維持原值。宜蘭、連江顯示摘錄月份。
+
+### 本機驗證與重建
+
+安裝 `python -m pip install osmium==4.4.0` 後，於專案根目錄執行 `python -m tools.update_house_numbers --dry-run` 可連線檢查且不修改網站。省略 `--dry-run` 會更新本機索引、來源與狀態檔。執行 `python -m unittest discover -s tests -p "test_house*.py"` 可離線測試。
+
+重建指定歷史版本時，依 `sources.json` 的 `data` 下載原始檔至網站目錄外，存成 `file` 指定的檔名，執行 `python tools/build_house_numbers.py 原始檔目錄` 或指定縣市，例如 `python tools/build_house_numbers.py 原始檔目錄 A B`。原始檔的 SHA-256 必須與該版紀錄一致。
 
 ## 部署與預覽
 

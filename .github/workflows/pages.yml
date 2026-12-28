@@ -1,8 +1,8 @@
 # 網頁版（web/）部署到 GitHub Pages，並定期更新全台實價登錄資料。
 #
 # 第一次使用：到 GitHub 專案的 Settings → Pages，Source 選「GitHub Actions」。
-# 觸發：push 到 main、每月 2/12/22 日排程（內政部 1、11、21 日發布）、或在 Actions 頁面手動按 Run workflow。
-# 實際的資料更新步驟都在 tools/ci.sh（之後改流程只要改那個檔，不用動這個檔）：
+# 觸發：push 到 main、每月 2/12/22 日實價登錄、15 日門牌，或在 Actions 頁面手動按 Run workflow。
+# 門牌更新完成後沿用 tools/ci.sh 的建置、檢查、回報與部署流程。
 #   鄉鎮清單 → 情資 → 全台實價登錄 → 道路位置（逐步補抓）→ 資料檢查 → 整理紀錄
 # 紀錄：web/data/status.json（網站「☰ → 問題回報」看得到）、logs/ci/latest.md（存回專案，git pull 後本機也有）；
 # 有步驟失敗會自動在 GitHub 開 Issue（標籤「自動回報」），GitHub 會寄信通知。
@@ -13,7 +13,13 @@ on:
     branches: [main]
   schedule:
     - cron: "17 1 2,12,22 * *"     # UTC 01:17 = 台灣 09:17
+    - cron: "17 1 15 * *"          # 台灣每月 15 日 09:17 檢查全台門牌
   workflow_dispatch:
+    inputs:
+      refresh_addresses:
+        description: "一併檢查 22 縣市門牌來源，驗證後更新並發布"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -36,6 +42,15 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install pillow numpy
+      # 第一次上線還沒有狀態檔時也執行。一般推送及其他排程不重抓門牌。
+      - name: 檢查全台門牌並測試各區索引
+        id: addresses
+        if: github.ref == 'refs/heads/main' && (github.event.schedule == '17 1 15 * *' || inputs.refresh_addresses || hashFiles('web/data/addresses/status.json') == '')
+        timeout-minutes: 25
+        run: |
+          python -m pip install 'osmium==4.4.0'
+          python -u -m tools.update_house_numbers
+          python -m unittest discover -s tests -p 'test_house*.py' -v
       # 下載快取：分成「還原」與「儲存」兩步，儲存放在最後而且一定執行，
       # 這樣某一步失敗或逾時，這次已經下載的資料也會留給下一次用（不用整個重抓）
       - name: 還原全國實價登錄下載快取
@@ -48,6 +63,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash tools/ci.sh "${{ github.event_name }}"
+      # 門牌資料、版本、檢查日必須一起存回。分支已前進就停止，避免覆蓋其他人剛更新的索引。
+      - name: 保存通過驗證的門牌資料
+        id: save_addresses
+        if: steps.addresses.outcome == 'success'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+          git add -- web/data/addresses
+          if ! git diff --cached --quiet -- web/data/addresses; then
+            git commit --only -m "全台門牌與檢查紀錄（$(TZ=Asia/Taipei date +%F)）" -- web/data/addresses
+            git push origin HEAD:main
+          fi
       # 診斷用的明細檔（租賃解析、捷運路線、人口欄位）不放上網站，改存成這次執行的附件（Actions 頁面可下載，保留 30 天）
       - name: 收起診斷檔
         if: always()
@@ -66,7 +93,7 @@ jobs:
         with:
           path: web
       - name: 把鄉鎮清單、道路位置、執行紀錄存回專案
-        if: always()
+        if: always() && steps.save_addresses.outcome != 'failure'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898299+github-actions[bot]@users.noreply.github.com"

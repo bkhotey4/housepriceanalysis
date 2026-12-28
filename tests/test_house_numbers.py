@@ -19,6 +19,14 @@ class HouseNumberTest(unittest.TestCase):
         towns = json.loads((index.ROOT / "data/tw/towns.json").read_text(encoding="utf-8"))["towns"]
         self.assertEqual(len(towns), 22)
         self.assertEqual(sum(map(len, towns.values())), 368)
+        status = index.OUT / "status.json"
+        if status.exists():
+            report = json.loads(status.read_text(encoding="utf-8"))
+            self.assertEqual(set(report["counties"]), set(towns))
+            for code, record in report["counties"].items():
+                self.assertEqual(record["month"], index.SOURCES[code]["month"])
+                self.assertLessEqual(record["updated_at"], report["checked_at"])
+                self.assertIn(record["state"], {"current", "retained", "updated"})
         for code, districts in towns.items():
             for district in districts:
                 name = index.norm(district["name"])

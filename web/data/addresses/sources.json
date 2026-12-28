@@ -58,9 +58,10 @@
     "month": "2026-12",
     "provider": "OpenStreetMap contributors",
     "website": "https://www.openstreetmap.org/copyright",
-    "data": "https://download.geofabrik.de/asia/taiwan.html",
+    "data": "https://download.geofabrik.de/asia/taiwan/taiwan-261227.osm.pbf",
     "file": "hpa-tw.osm.pbf",
-    "sha256": "1b4930358f7968384abbdb35e5e8e0853134f954bf0eba7fdaf27ad44ef0c329"
+    "sha256": "1b4930358f7968384abbdb35e5e8e0853134f954bf0eba7fdaf27ad44ef0c329",
+    "md5": "82baa571863c2831b3d93e26b838d052"
   },
   "K": {
     "name": "苗栗縣",
@@ -193,8 +194,9 @@
     "month": "2026-12",
     "provider": "OpenStreetMap contributors",
     "website": "https://www.openstreetmap.org/copyright",
-    "data": "https://download.geofabrik.de/asia/taiwan.html",
+    "data": "https://download.geofabrik.de/asia/taiwan/taiwan-261227.osm.pbf",
     "file": "hpa-tw.osm.pbf",
-    "sha256": "1b4930358f7968384abbdb35e5e8e0853134f954bf0eba7fdaf27ad44ef0c329"
+    "sha256": "1b4930358f7968384abbdb35e5e8e0853134f954bf0eba7fdaf27ad44ef0c329",
+    "md5": "82baa571863c2831b3d93e26b838d052"
   }
 }

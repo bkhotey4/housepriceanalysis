@@ -38,9 +38,13 @@ def csv_rows(path, code):
                 yield TAICHUNG[row["鄉鎮市區代碼"]], street, row["號"], row["WGS84緯度"], row["WGS84經度"]
         return
     with zipfile.ZipFile(path) as z:
-        name = next(n for n in z.namelist() if n.endswith(".csv") and not n.startswith("__"))
-        with io.TextIOWrapper(z.open(name), encoding="utf-8-sig", newline="") as f:
+        info, = [i for i in z.infolist() if i.filename.lower().endswith(".csv") and not i.filename.startswith("__")]
+        if info.file_size > 1024 ** 3:
+            raise ValueError("門牌 CSV 容量異常")
+        with io.TextIOWrapper(z.open(info), encoding="utf-8-sig", newline="") as f:
             for row in csv.DictReader(f):
+                if norm(row["county"]) != norm(SOURCES[code]["name"]):
+                    raise ValueError(f"{code} 原始檔縣市不符")
                 if code == "O":  # 新竹市未分欄
                     parts = ADDRESS.fullmatch(norm(row["address"]))
                     if parts:
@@ -117,20 +121,19 @@ def build(rows, towns):
             for d, streets in ground.items()}
 
 
-def write_county(code, rows, towns):
-    points = build(rows, towns)
+def write_points(code, points, towns, source, out_dir):
     missing = towns - {t for t in points if points[t]}
     if missing:
         raise ValueError(f"{code} 缺少 {missing}，未寫入此縣市")
-    (OUT / code).mkdir(parents=True, exist_ok=True)
+    (out_dir / code).mkdir(parents=True, exist_ok=True)
     count = 0
     for town, streets in sorted(points.items()):
         count += sum(map(len, streets.values()))
-        data = {"county": code, "district": town, "month": SOURCES[code]["month"], "streets": streets}
-        dest = OUT / code / (town + ".json.gz")
+        data = {"county": code, "district": town, "month": source["month"], "streets": streets}
+        dest = out_dir / code / (town + ".json.gz")
         with dest.open("wb") as raw, gzip.GzipFile(filename="", mode="wb", fileobj=raw, compresslevel=5, mtime=0) as out:
             out.write(json.dumps(data, ensure_ascii=False, separators=(",", ":"), sort_keys=True).encode())
-    print(f"{code} {SOURCES[code]['name']} {len(points)} 區 {count:,} 個門牌點位", flush=True)
+    print(f"{code} {source['name']} {len(points)} 區 {count:,} 個門牌點位", flush=True)
 
 
 def main():
@@ -153,7 +156,8 @@ def main():
                 rows = osm[code]
             else:
                 rows = csv_rows(path, code)
-        write_county(code, rows, {norm(t["name"]) for t in towns[code]})
+        names = {norm(t["name"]) for t in towns[code]}
+        write_points(code, build(rows, names), names, source, OUT)
 
 
 if __name__ == "__main__":

@@ -39,12 +39,22 @@ def data_summary():
     except (OSError, ValueError):
         return {"mode": "台南版（沒有全台資料）"}
     cs = idx.get("counties", [])
-    return {"mode": "全台版", "as_of": idx.get("as_of"), "complete_through": idx.get("complete_through"),
+    summary = {"mode": "全台版", "as_of": idx.get("as_of"), "complete_through": idx.get("complete_through"),
             "tx_count": idx.get("tx_count"), "counties_with_data": sum(1 for c in cs if c.get("has_data")),
             "road_districts": sum(len(c.get("roads", [])) for c in cs),
             "town_districts": sum(c.get("towns", 0) for c in cs),
             "missing": [c["short"] for c in cs if not c.get("has_data")],
             "counts": {c["code"]: c.get("tx_count", 0) for c in cs if c.get("has_data")}}       # 下次比對筆數有沒有突然變少
+    path = os.path.join(ROOT, "web", "data", "addresses", "status.json")
+    if os.path.isfile(path):
+        with open(path, encoding="utf-8") as f:
+            report = json.load(f)
+        names = {c["code"]: c["short"] for c in cs}
+        summary["addresses_checked"] = report["checked_at"]
+        for state in ("updated", "retained"):
+            summary["addresses_" + state] = [names.get(k, k) for k, row in report["counties"].items()
+                                            if row["state"] == state]
+    return summary
 
 
 def gh(*args, input_text=None):
@@ -94,6 +104,11 @@ def main():
     data = data_summary()
     # 各步驟輸出裡的「[提醒]」：沒有失敗、但資料可能不對或太舊（例如下載失敗改用舊資料、筆數突然變少）
     warnings = []
+    # 其他資料的排程不會重查門牌，不能據此關閉仍未排除的門牌異常。
+    retained = data.get("addresses_retained", [])
+    if retained:
+        warnings.append("[提醒] %s 門牌檢查異常，%s保留原資料。請查看「檢查全台門牌」步驟並重新執行門牌更新。" %
+                        (data["addresses_checked"], "、".join(retained)))
     for s in steps:
         try:
             with open(os.path.join(LOG, "raw", s["id"] + ".log"), encoding="utf-8", errors="replace") as f:

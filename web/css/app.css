@@ -278,6 +278,10 @@ svg.trend { width: 100%; height: auto; display: block; }
 .pop-body { padding: 8px 14px 14px; }
 .pop-body label.chk { display: flex; align-items: center; gap: 8px; padding: 5px 0; }
 .pop-body h3 { margin-top: 12px; }
+#address-updates table { font-variant-numeric: tabular-nums; }
+#address-updates th { position: static; }
+#address-updates td span { display: block; font-size: .76rem; }
+#address-updates .fresh { color: var(--brand); }
 dialog { border: 0; border-radius: 12px; padding: 0; width: min(440px, calc(100vw - 20px)); box-shadow: 0 8px 30px rgba(0,0,0,.3); }
 dialog form { padding: 14px; }
 dialog .grid { display: grid; grid-template-columns: 6.5em 1fr; gap: 8px 10px; align-items: center; }

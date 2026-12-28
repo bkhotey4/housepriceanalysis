@@ -1392,6 +1392,26 @@ function tabDetail() {
 }
 
 // ------------------------------------------------------------------ 設定
+async function showAddressUpdates(body) {
+  try {
+    const report = await getJSON("data/addresses/status.json");
+    const retained = L.COUNTIES.filter(c => report.counties[c.code].state === "retained");
+    const rows = L.COUNTIES.map(c => {
+      const item = report.counties[c.code];
+      const state = item.state === "retained" ? '<span class="up">沿用舊版</span>' :
+                    item.state === "updated" ? '<span class="fresh">已更新</span>' : "";
+      return `<tr><td>${esc(c.short)}${state}</td><td>${esc(item.month)}</td><td class="r">${esc(item.updated_at)}</td></tr>`;
+    });
+    body.innerHTML = `<p class="muted">最近檢查 ${esc(report.checked_at)} · 每月 15 日檢查</p>
+      ${retained.length ? '<p class="note">部分來源未通過檢查，已保留上次可用的門牌。</p>' : ""}
+      <table class="list" aria-label="各縣市門牌更新日期"><thead><tr><th>縣市</th><th>資料期別</th><th class="r">本站更新日</th></tr></thead>
+      <tbody>${rows.join("")}</tbody></table>
+      <p class="muted">各地發布時間不同。宜蘭、連江僅收錄部分 OpenStreetMap 門牌。</p>`;
+  } catch {
+    body.textContent = "暫時無法讀取更新紀錄，請稍後重新展開。";
+  }
+}
+
 function renderMenu() {
   const s = S.settings, chk = (k, t) => `<label class="chk"><input type="checkbox" data-set="${k}"${s[k] ? " checked" : ""}> ${t}</label>`;
   $("#menu-body").innerHTML = `
@@ -1410,13 +1430,20 @@ function renderMenu() {
     <div class="row"><span>上班地點</span><select data-set="work"><option value="">（不設定）</option>${workplaceOptions(s.work)}${s.workPt ? `<option value="__custom"${s.work === "__custom" ? " selected" : ""}>自訂地點</option>` : ""}</select></div>
     <div class="row"><span>通勤上限</span><input type="text" inputmode="numeric" data-set="commuteMin" value="${esc(s.commuteMin)}"> <span>分鐘（${modeName()}）</span></div>
     <p class="muted">不符合預算或通勤範圍的行政區，柱子會縮成灰色小方塊。</p>
-    <h3>資料</h3><p class="muted">${esc(D.meta.describe)}；成交 ${L.fmtNum(D.meta.tx_count)} 筆；整理於 ${esc(D.meta.built)}。<br>
+    <h3>資料</h3>
+    <details class="more" id="address-updates"><summary>全台門牌更新紀錄</summary>
+      <div aria-live="polite">讀取門牌更新紀錄中…</div></details>
+    <p class="muted">${esc(D.meta.describe)}；成交 ${L.fmtNum(D.meta.tx_count)} 筆；整理於 ${esc(D.meta.built)}。<br>
     房價：內政部實價登錄開放資料。門牌點位由<a href="data/addresses/sources.json" target="_blank" rel="noopener">各縣市政府</a>提供，部分經 OpenAddresses 整理，依<a href="https://data.gov.tw/license" target="_blank" rel="noopener">政府資料開放授權條款第 1 版</a>使用。宜蘭、連江門牌及道路位置：<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap 貢獻者（ODbL）</a>。影像與行政區界：內政部國土測繪中心。
     土壤液化、山崩與地滑、活動斷層：經濟部地質調查及礦業管理中心。捷運與高鐵路線：© OpenStreetMap 貢獻者。重大建設整理自新聞與官方公告。統計值為中位數，僅供看屋參考，不構成投資或購屋建議。</p>
     <p class="muted"><b>程式與設計 © 全台房價即時動態分析，保留所有權利。</b>未經授權請勿複製、轉載或改作本網站的程式、介面設計與 3D 造型；房價、行政區、影像等資料依各來源的開放授權使用。</p>
     <p class="muted">這個網頁的所有計算都在你的裝置上完成；設定與看屋清單只存在這台裝置的瀏覽器裡。<br>
     手機瀏覽器選單裡的「加到主畫面」，之後可以像 App 一樣開啟。</p>
     ${problemSection()}`;
+  const updates = $("#address-updates");
+  updates.addEventListener("toggle", () => {
+    if (updates.open) showAddressUpdates(updates.querySelector("div"));
+  });
   $("#btn-menu").classList.remove("has-err");
 }
 function budgetCalc() {

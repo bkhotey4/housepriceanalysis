@@ -84,6 +84,22 @@ class WebAppTest(unittest.TestCase):
         self.addCleanup(lambda: self.assertEqual(errors, []))
         return pg
 
+    def test_address_update_menu(self):
+        for phone in (True, False):
+            pg = self.open(phone)
+            rows = pg.evaluate("""Object.fromEntries(__app.L.COUNTIES.map(c => [c.code,
+                {month:'2026-10', updated_at:'2026-11-15', state:c.code === 'B' ? 'retained' : 'current'}]))""")
+            pg.route("**/data/addresses/status.json", lambda r: r.fulfill(json={
+                "checked_at": "2026-12-15", "counties": rows}))
+            pg.click("#btn-menu")
+            pg.click("#address-updates summary")
+            pg.wait_for_selector("#address-updates tbody tr")
+            self.assertEqual(pg.locator("#address-updates tbody tr").count(), 22)
+            self.assertIn("最近檢查 2026-12-15", pg.inner_text("#address-updates"))
+            self.assertIn("2026-11-15", pg.inner_text("#address-updates"))
+            self.assertIn("沿用舊版", pg.inner_text("#address-updates"))
+            self.assertTrue(pg.eval_on_selector("#menu", "el => el.scrollWidth <= el.clientWidth + 1"))
+
     def test_trend_page(self):
         """近期走勢頁（trend.html）：用假的 long.json，確認只算完整的季、季增年增算對、表格與價量圖畫得出來。"""
         months = ["2025-02"] + ["%d-%02d" % (y, m) for y in (2025, 2026) for m in range(3 if y == 2025 else 1, 13 if y == 2025 else 8)]
