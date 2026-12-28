@@ -42,7 +42,7 @@ self.addEventListener("fetch", e => {
   if (e.request.method !== "GET" || url.origin !== location.origin) return;     // 衛星圖磚等外部資源交給瀏覽器
   const isData = url.pathname.includes("/data/") || url.pathname.includes("/img/"), isTx = url.pathname.endsWith("/tx.json");
   if (isData) {
-    const net = fetch(e.request, url.pathname.endsWith(".json") ? { cache: "no-cache" } : {}).then(r => {
+    const net = fetch(e.request, /\.json(?:\.gz)?$/.test(url.pathname) ? { cache: "no-cache" } : {}).then(r => {
       if (r.ok) { const copy = r.clone(); caches.open(DATA).then(c => c.put(e.request, copy).then(() => isTx && pruneTx(c))); }
       return r;
     });

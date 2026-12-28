@@ -27,6 +27,9 @@ FIXES = {"E": {"旗津區": (22.598, 120.278)}}
 
 
 def apply_fixes(towns):
+    # 離島有時不在 Overpass 的縣市範圍內。缺蘭嶼時使用臺東縣 2026-09 門牌座標中位數。
+    if towns.get("V") and not any(t["name"] == "蘭嶼鄉" for t in towns["V"]):
+        towns["V"].append({"name": "蘭嶼鄉", "lat": 22.0506, "lng": 121.54262})
     for code, fixes in FIXES.items():
         for t in towns.get(code, []):
             if t["name"] in fixes:

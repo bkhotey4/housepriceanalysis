@@ -25,7 +25,7 @@ const NO_DATA = "#b9bfc6", DIV_NEG = "#1c5cab", DIV_MID = "#d8d7d2", DIV_POS = "
 const WORK_COLOR = "#0b5d57", WATCH_COLOR = "#7a3fb5", SEARCH_COLOR = "#d81b60";
 const MARKER_COLOR = { "商辦": "#2a78d6", "商場": "#eb6834", "科學園區": "#1baf7a", "產業園區": "#eda100", "重劃區": "#e87ba4",
                        "公共建設": "#008300", "交通建設": "#4a3aa7", "住宅開發": "#e34948" };
-export const ZOOM = { district: 40, point: 60, road: 70, pin: { lane: 400, alley_mouth: 400, interp: 250, lane_mouth: 250, near_lane: 200 }, address: 120 };
+export const ZOOM = { district: 40, point: 60, road: 70, pin: { house: 900, lane: 400, alley_mouth: 400, interp: 250, lane_mouth: 250, near_lane: 200 }, address: 120 };
 const STORE = "dth_v1";
 
 function ramp(stops, t) {
@@ -68,7 +68,7 @@ function prefetch(path, ms, priority) {
   p.catch(() => {});                          // 沒人用到（例如猜錯縣市）時不要變成未處理的錯誤
   PREFETCH.set(path, p);
 }
-function getJSON(path, ms = 20000) {
+export function getJSON(path, ms = 20000) {
   const p = PREFETCH.get(path);
   if (p) { PREFETCH.delete(path); return p; }
   return fetchJSON(path, ms);
@@ -76,10 +76,19 @@ function getJSON(path, ms = 20000) {
 async function fetchJSON(path, ms = 20000, priority) {
   let r;
   const opt = AbortSignal.timeout ? { signal: AbortSignal.timeout(ms) } : {};
+  if (path.endsWith(".json.gz")) opt.referrerPolicy = "no-referrer";
   if (priority) opt.priority = priority;
   try { r = await fetch(path, opt); }
   catch (e) { const err = new Error(path + (e && e.name === "TimeoutError" ? " 逾時" : " 連不上")); err.network = true; throw err; }
   if (!r.ok) { const err = new Error(path + " " + r.status); err.status = r.status; throw err; }
+  if (path.endsWith(".json.gz")) {
+    // 部分靜態主機會自動解壓，只有仍帶 gzip 檔頭時才在瀏覽器解壓。
+    const bytes = new Uint8Array(await r.arrayBuffer());
+    if (bytes[0] === 0x1f && bytes[1] === 0x8b) {
+      return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).json();
+    }
+    return new Response(bytes).json();
+  }
   return r.json();
 }
 // 成交資料：載入失敗時記下來，分頁顯示「重試」而不是一直「載入中」
@@ -1227,7 +1236,8 @@ function txRows() {
 }
 function tabTx() {
   if (isNation()) return needCounty();
-  if (!D.txs) return txLoading();
+  const pinNote = S.pin?.isSearch && S.addr ? esc(S.pin.note) : "";
+  if (!D.txs) return (pinNote ? `<p class="note">${pinNote}</p>` : "") + txLoading();
   const { q, ranked } = txRows();
   const maxLimit = 300;
   const count = Math.min(ranked.length, Math.min(maxLimit, S.txLimit || 60));
@@ -1237,6 +1247,7 @@ function tabTx() {
   if (q) {
     const st = L.addressSummary(ranked), part = (t, g) => `${t} ${g.n} 筆：中位單價 ${g.u.toFixed(1)} 萬/坪、總價 ${L.fmtNum(g.t)} 萬`;
     const lines = [`<b>${esc(q.district)} ${esc(L.describe(q))}</b>｜${L.CAT_LABEL[S.cat]}`];
+    if (pinNote) lines.push(pinNote);
     if (!ranked.length) lines.push("實價登錄裡這條路沒有符合的成交。");
     else {
       if (q.num != null) lines.push(st.exact.n ? part("同門牌", st.exact) : "同門牌沒有成交紀錄，下面依門牌號碼由近到遠排列。");
@@ -1249,6 +1260,7 @@ function tabTx() {
     if (S.pin) h += poiButton(S.pin.lat, S.pin.lng, S.pin.label).replace("</div>", reportButton() + "</div>");
   } else {
     const scope = S.roadFilter ? `${S.current} ${S.roadFilter}` : S.current;
+    if (pinNote) h += `<p class="note">${pinNote}</p>`;
     h += `<p class="muted">${esc(scope)}｜${L.CAT_LABEL[S.cat]}｜共 ${ranked.length} 筆，已列出 ${count} 筆${ranked.length > maxLimit ? "（最多顯示最近 300 筆）" : ""}。已排除親友等特殊交易，點一列在地圖上標出大概位置。</p>`;
   }
   if (S.roadFilter) h += `<div class="row"><button class="btn small" data-act="clear-road">顯示全區</button></div>`;
@@ -1399,7 +1411,7 @@ function renderMenu() {
     <div class="row"><span>通勤上限</span><input type="text" inputmode="numeric" data-set="commuteMin" value="${esc(s.commuteMin)}"> <span>分鐘（${modeName()}）</span></div>
     <p class="muted">不符合預算或通勤範圍的行政區，柱子會縮成灰色小方塊。</p>
     <h3>資料</h3><p class="muted">${esc(D.meta.describe)}；成交 ${L.fmtNum(D.meta.tx_count)} 筆；整理於 ${esc(D.meta.built)}。<br>
-    房價：內政部實價登錄開放資料。道路位置：© OpenStreetMap 貢獻者。影像與行政區界：內政部國土測繪中心。
+    房價：內政部實價登錄開放資料。門牌點位由<a href="data/addresses/sources.json" target="_blank" rel="noopener">各縣市政府</a>提供，部分經 OpenAddresses 整理，依<a href="https://data.gov.tw/license" target="_blank" rel="noopener">政府資料開放授權條款第 1 版</a>使用。宜蘭、連江門牌及道路位置：<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap 貢獻者（ODbL）</a>。影像與行政區界：內政部國土測繪中心。
     土壤液化、山崩與地滑、活動斷層：經濟部地質調查及礦業管理中心。捷運與高鐵路線：© OpenStreetMap 貢獻者。重大建設整理自新聞與官方公告。統計值為中位數，僅供看屋參考，不構成投資或購屋建議。</p>
     <p class="muted"><b>程式與設計 © 全台房價即時動態分析，保留所有權利。</b>未經授權請勿複製、轉載或改作本網站的程式、介面設計與 3D 造型；房價、行政區、影像等資料依各來源的開放授權使用。</p>
     <p class="muted">這個網頁的所有計算都在你的裝置上完成；設定與看屋清單只存在這台裝置的瀏覽器裡。<br>
@@ -1809,7 +1821,8 @@ function bindUI() {
       body.querySelectorAll("tr.sel").forEach(r => r.classList.remove("sel")); tr.classList.add("sel");
       const x = S.txShown[+tr.dataset.tx];
       if (!x.road || x.road === "其他") { toast("看不出這筆是哪一條路，無法標在地圖上。"); return; }
-      const q = { district: x.dist, road: x.road, lane: x.lane, alley: x.alley, num: x.num };
+      const q = { district: x.dist, road: x.road, lane: x.lane, alley: x.alley, num: x.num,
+                  house: x.presale ? null : L.parseAddress(x.addr, [x.dist]).house };
       await pinAt(q, `${x.dist}${x.addr}`, `${L.describe(q).replace(/ /g, "")} ${L.fmtNum(x.tw)}萬`, false);
       return;
     }

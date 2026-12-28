@@ -1184,6 +1184,71 @@ class TaiwanWebTest(unittest.TestCase):
         page.click("#find-close")
         self.assertTrue(page.is_visible("#map"))
 
+    @unittest.skipUnless(os.path.exists(os.path.join(WEB, "data", "tw", "B", "book.json")), "沒有台中資料")
+    def test_house_position_and_suggestions(self):
+        ctx = self.browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+        self.addCleanup(ctx.close)
+        ctx.route("https://**/*", lambda r: r.abort())
+        pg = ctx.new_page()
+        requests = []
+        pg.on("request", lambda req: requests.append(req.url) if "/addresses/" in req.url else None)
+        pg.goto(self.url)
+        pg.wait_for_function("window.__app && __app.D.tw")
+        pg.evaluate("""Object.assign(__app.D.tw.counties.find(c => c.code === 'B'),
+                     {has_data:true, town_names:['西屯區','大里區'], roads:['西屯區','大里區']})""")
+        pg.evaluate("__app.enterCounty('D', false)")
+        pg.fill("#q", "４０７ 臺中市 西屯區 臺灣大道３段９９號")
+        first = pg.locator("#search-sug .sug-item").first
+        self.assertIn("台中市西屯區", first.inner_text())
+        self.assertEqual(requests, [])
+        first.click()
+        pg.wait_for_function("__app.S.pin && __app.D.txs && !__app.view.anim")
+        pin = pg.evaluate("__app.S.pin")
+        self.assertEqual(pg.evaluate("[__app.D.county.code, __app.S.current]"), ["B", "西屯區"])
+        self.assertEqual(pin["precision"], "house")
+        self.assertIsNone(pin["radius"])
+        self.assertAlmostEqual(pin["lat"], 24.161989, places=5)
+        self.assertAlmostEqual(pin["lng"], 120.647297, places=5)
+        self.assertIn("臺中市政府門牌點位", pg.inner_text("#tab-body"))
+        for actual, expected in zip(pg.evaluate("__app.view.center()"), (pin["lat"], pin["lng"])):
+            self.assertAlmostEqual(actual, expected, places=6)
+        pg.fill("#q", "西屯區臺灣大道三段99號之9999")
+        pg.press("#q", "Enter")
+        pg.wait_for_function("__app.S.pin && __app.S.pin.precision !== 'house'")
+        self.assertIn("概略位置", pg.inner_text("#tab-body"))
+        self.assertEqual(len(requests), 1)
+        pg.evaluate("__app.enterNation()")
+        pg.fill("#q", "")
+        pg.locator("#search-sug .sug-item-recent").first.click()
+        pg.wait_for_function("__app.S.pin && __app.S.pin.precision === 'house'")
+        self.assertEqual(pg.evaluate("__app.S.pin.lat"), pin["lat"])
+        self.assertEqual(pg.evaluate("__app.L.addressCounty('大里區測試路1號', __app.D.tw.counties)[0].code"), "B")
+
+    def test_house_retry_and_scope(self):
+        ctx = self.browser.new_context()
+        self.addCleanup(ctx.close)
+        ctx.route("https://**/*", lambda r: r.abort())
+        pg = ctx.new_page()
+        pg.goto(self.url)
+        pg.wait_for_function("window.__app && __app.D.tw")
+        pg.route("**/addresses/A/**", lambda r: r.abort(), times=1)
+        query = "台北市大安區信義路三段120號"
+        self.assertEqual(pg.evaluate("t => __app.search(t)", query), "address")
+        self.assertIn("概略位置", pg.evaluate("__app.S.pin.note"))
+        self.assertEqual(pg.evaluate("__app.search('臺北市信義區市府路1號')"), "address")
+        pin = pg.evaluate("__app.S.pin")
+        self.assertEqual(pin["precision"], "house")
+        self.assertAlmostEqual(pin["lat"], 25.037523, places=5)
+        self.assertAlmostEqual(pin["lng"], 121.563784, places=5)
+        self.assertIn("臺北市政府", pin["note"])
+        self.assertTrue(pg.evaluate("""() => {
+          const {L} = __app, d = '東區';
+          const index = {county:'D', district:d, streets:{'測試路3巷2弄':{'1之2號':[23,120]}}};
+          const q = L.parseAddress('東區測試路３巷２弄1-2號', [d]);
+          return !!L.housePosition(index,q,'D') && !L.housePosition(index,q,'O')
+            && !L.housePosition(index,L.parseAddress('東區測試路3巷2弄1號之2',[d]),'D');
+        }"""))
+
     def test_nation_and_counties(self):
         ctx = self.browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
         ctx.route("https://wmts.nlsc.gov.tw/**", lambda r: r.abort())

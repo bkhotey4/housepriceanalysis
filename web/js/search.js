@@ -1,7 +1,7 @@
 // 搜尋：即時自動補全、地址／地標／路名搜尋與標記（從 main.js 拆出來；共用的狀態與小工具從 main.js 匯入）
 import * as L from "./logic.js";
 import { showPoi } from "./poi.js";
-import { $, D, S, ZOOM, allLines, enterCounty, esc, isNation, loadRoads, main, pick, refreshPins, refreshRoads, renderPanel, roadsNow, selectDistrict, sheet, toast, view } from "./main.js";
+import { $, D, S, ZOOM, allLines, enterCounty, esc, getJSON, isNation, loadRoads, main, pick, refreshPins, refreshRoads, renderPanel, roadsNow, selectDistrict, sheet, toast, view } from "./main.js";
 
 // 車站：全台版先切到車站所在的縣市（看路線標的縣市；跨縣市的線用最近的縣市中心），再移到最近的行政區
 async function gotoStation(lineName, st) {
@@ -308,7 +308,9 @@ export async function selectSuggestion(item) {
   } else if (item.type === "road") {
     await showAddress({ district: item.dist, road: item.road, text: item.road });
   } else if (item.type === "address") {
-    await showAddress(item.addr);
+    // 建議、最近搜尋和直接按 Enter 一律先確認縣市，切換後再用當地的行政區解析。
+    const county = L.COUNTIES.find(c => c.code === item.countyCode);
+    await search(item.addr?.text ? (county?.short || "") + item.addr.text : item.title);
   } else if (item.type === "sweets") {
     await searchSweets(item.sweet);
   }
@@ -316,7 +318,7 @@ export async function selectSuggestion(item) {
 
 // ------------------------------------------------------------------ 地址搜尋
 // 輸入看起來像地址：有路、街、大道或門牌號碼
-const looksAddr = t => /[路街]|大道|\d+\s*號/.test(t);
+const looksAddr = t => /[路街]|大道|[0-9０-９]+\s*號/.test(t);
 export async function search(text) {
   text = (text || "").trim();
   if (!text) return;
@@ -324,14 +326,14 @@ export async function search(text) {
   const sw = L.parseSweetQuery(text, (D.districts || []).map(d => d.name));
   if (sw) { await searchSweets(sw); return "sweets"; }
   // 車站：有「站」字就先找站名（例如「善化車站」「善化火車站」「台南高鐵站」）；前面帶縣市的先拿掉
-  if (/站/.test(text)) {
+  if (/站/.test(text) && !looksAddr(text)) {
     const bare = L.splitCounty(text)[1] || text;
     const hits = L.findStations(bare, allLines());
     if (hits.length) { await gotoStation(hits[0].line.name, hits[0].st); return "station"; }
   }
   if (D.tw) {
     // 全台版：先判斷縣市；地址開頭有縣市就切過去，沒有就在目前的縣市找，首頁時再用鄉鎮名稱猜縣市
-    let [c, rest] = L.splitCounty(text);
+    let [c, rest] = looksAddr(text) ? L.addressCounty(text, D.tw.counties) : L.splitCounty(text);
     if (!c && isNation()) {
       // 只打鄉鎮名（「善化」「永康」）是要看那一區，不是同名的車站或地標；看起來像地址的也不要被地標搶走
       const nt = L.normTw(text), isTown = D.tw.counties.some(x => (x.town_names || []).some(t => { const n = L.normTw(t); return n === nt || n.replace(/[區鄉鎮市]$/, "") === nt; }));
@@ -440,6 +442,11 @@ export async function search(text) {
   }
   if (!q.road) { toast("看不出這是哪一條路。請輸入像「善化區中山路123號」「大同路一段」這樣的地址或路名。"); return "none"; }
   if (!q.district) {
+    if (!D.txs && D.txPromise) {
+      const pending = D.txPromise, scope = S.current;
+      await pending;
+      if (pending !== D.txPromise || scope !== S.current) return "none";
+    }
     if (!D.txs) {
       const catRoad = (D.roadCatalog || []).find(r => r.road === q.road);
       if (catRoad && catRoad.dists.length === 1) q.district = catRoad.dists[0];
@@ -467,6 +474,7 @@ export async function search(text) {
 }
 export async function showAddress(q) {
   if (S.current !== q.district) selectDistrict(q.district, false);
+  if (S.pin) { S.pin = null; refreshPins(); }
   S.addr = q; S.roadFilter = q.road; S.pendingAddr = null;
   view.select("road", q.road);
   S.tab = "tx"; renderPanel(); sheet("half");
@@ -478,21 +486,46 @@ export async function showAddress(q) {
   }
   await pinAt(q, `${q.district} ${L.describe(q)}`, L.describe(q), true);
 }
+// 只保留最近一區，失敗不快取。下載網址只含行政區，門牌在本機比對。
+let houseIndex = null;
+function loadHouseIndex(code, district) {
+  const path = "data/addresses/" + code + "/" + encodeURIComponent(L.normTw(district)) + ".json.gz";
+  if (houseIndex?.path !== path) {
+    const promise = getJSON(path, 12000)
+      .catch(() => {
+        if (houseIndex?.promise === promise) houseIndex = null;
+        return null;
+      });
+    houseIndex = { path, promise };
+  }
+  return houseIndex.promise;
+}
+
 let pinSeq = 0;
 export async function pinAt(q, what, label, isSearch) {
-  const seq = ++pinSeq, cached = roadsNow(q.district);
+  const seq = ++pinSeq, cached = roadsNow(q.district), county = D.county, scope = S.current;
+  const stale = () => seq !== pinSeq || county !== D.county || scope !== S.current || (isSearch && S.addr !== q);
   if (!cached) toast(`正在定位 ${what}...`);
-  const data = cached || await loadRoads(q.district);
-  if (seq !== pinSeq) return;
-  if (!data) {
+  let pos = null;
+  const code = county?.code || (!D.tw ? "D" : null);
+  if (code && q.house && D.dmap[q.district]) {
+    pos = L.housePosition(await loadHouseIndex(code, q.district), q, code);
+    if (stale()) return;
+  }
+  const data = pos ? null : cached || await loadRoads(q.district);
+  if (stale()) return;
+  if (!pos && !data) {
     S.pin = null; refreshPins();
     const failed = D.roadsErr.has((D.county ? D.county.code + "/" : "") + q.district);
     toast(failed ? `${what}：道路位置暫時抓不到（網路或 OpenStreetMap 伺服器忙），稍後再試一次。` : `${what}：這一區還沒有道路位置資料，無法標在地圖上。`);
     return;
   }
-  const pos = L.position(data, q);
+  if (!pos) {
+    pos = L.position(data, q);
+    if (pos && q.num != null) pos.note = "概略位置・" + pos.note;
+  }
   if (!pos) { S.pin = null; refreshPins(); toast(`${what}：OpenStreetMap 上找不到「${q.road}」的位置。`); return; }
-  S.pin = { lat: pos.lat, lng: pos.lng, label, radius: pos.radius, note: pos.note, what };
+  S.pin = { lat: pos.lat, lng: pos.lng, label, radius: pos.radius, note: pos.note, precision: pos.precision, isSearch, what };
   refreshPins();
   if (isSearch && S.tab === "tx") renderPanel();
   if (isSearch) refreshRoads();

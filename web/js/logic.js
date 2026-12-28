@@ -25,11 +25,19 @@ export const normTw = s => (s || "").replace(/臺/g, "台");
 export function countyByName(name) { const n = normTw(name); return COUNTIES.find(c => c.short === n || normTw(c.name) === n) || null; }
 // 開頭是縣市名稱就拆開：「台北市大安區…」→ [台北市, 大安區…]；「台南善化區…」（省略市）也可以
 export function splitCounty(text) {
-  const s = (text || "").trim();
-  for (const [p, c] of PREFIXES) if (s.startsWith(p)) return [c, s.slice(p.length)];
+  const s = (text || "").trim().replace(/^[0-9０-９]{3,6}\s*(?!號|巷|弄|之)(?=[一-鿿])/u, "");
+  for (const [p, c] of PREFIXES) if (s.startsWith(p)) return [c, s.slice(p.length).trim()];
   for (const c of COUNTIES) for (const head of new Set([c.short.slice(0, 2), c.name.slice(0, 2)]))
-    if (s.startsWith(head) && s.length > 3 && !"市縣區鄉鎮路街巷大里村".includes(s[2])) return [c, s.slice(2)];
+    if (s.startsWith(head) && s.length > 3 && (!"市縣區鄉鎮路街巷大里村".includes(s[2]) || /^大.{0,2}區/.test(s.slice(2)))) return [c, s.slice(2).trim()];
   return [null, s];
+}
+// 明寫縣市優先。只輸入行政區時，跨縣市同名的區仍由目前縣市或搜尋頁的提示決定。
+export function addressCounty(text, counties) {
+  const [county, rest] = splitCounty(text);
+  if (county) return [county, rest];
+  const s = normTw(rest);
+  const matches = counties.filter(c => (c.town_names || []).some(t => s.startsWith(normTw(t))));
+  return [matches.length === 1 ? matches[0] : null, rest];
 }
 export const CATS = [["all", "全部合併"], ["house", "透天厝"], ["apt", "大樓／華廈"], ["presale", "預售屋"]];
 export const CAT_LABEL = Object.fromEntries(CATS);
@@ -230,11 +238,14 @@ export function searchRoads(txs, kw, cat, sinceYm, limit = 200, untilYm = "9999"
 // ------------------------------------------------------------------ 地址解析（core/address.py）
 const FULL = { "０": "0", "１": "1", "２": "2", "３": "3", "４": "4", "５": "5", "６": "6", "７": "7", "８": "8", "９": "9", "－": "-", "（": "(", "）": ")" };
 const ROAD_RE = /^(.+?(?:大道|路|街)(?:[一二三四五六七八九十]+段)?)/u;
-const VILLAGE_RE = /^[一-鿿]{1,4}里(?=[一-鿿])/u;
+// 「大里路」、「大里一街」及「中里巷」的里是路名的一部分。
+const VILLAGE_RE = /^[一-鿿]{1,4}?[里村](?:\d+鄰)?(?![路街區巷弄]|[一二三四五六七八九十]+[路街])(?=[一-鿿])/u;
 
 export function normalize(text) {
   let s = (text || "").replace(/\s+/g, "").replace(/[０-９－（）]/g, c => FULL[c]);
-  s = s.replace(/^\d{3,6}(?=[^\d號巷弄之])/u, "");
+  s = s.replace(/(大道|路|街)([1-9]|10)段/g, (_, road, n) => road + "一二三四五六七八九十"[+n - 1] + "段");
+  s = s.replace("台灣大道", "臺灣大道");
+  s = s.replace(/(\d)-(?=\d+號)/, "$1之");
   const rest = splitCounty(s)[1];
   return rest || s;
 }
@@ -246,22 +257,28 @@ export function roadOf(s) {
   const n = [...head].length;
   return n >= 2 && n <= 10 ? head : "其他";
 }
+// 保留完整巷弄與附號。只剝掉樓層，不能把「12號之3」誤當成「12號」或「12之3號」。
+function houseParts(rest) {
+  const m = rest.match(/^(.+?)(\d+(?:之\d+)*號(?:之\d+)?)(?:[地下一二三四五六七八九十百零〇\d]+(?:之\d+)?樓(?:之[一二三四五六七八九十百零〇\d]+)?)?$/u)
+    || rest.match(/^(.+?[路街道段巷弄])(\d+(?:之\d+)?)$/u);
+  if (!m) return null;
+  return { street: m[1], number: m[2].includes("號") ? m[2] : m[2] + "號" };
+}
 function parts(rest) {
-  rest = rest.replace(VILLAGE_RE, "");
   const road = roadOf(rest);
   if (road === "其他") return [null, null, null, null, null];
   const tail = rest.startsWith(road) ? rest.slice(road.length) : rest;
   const lane = tail.match(/(\d+)巷/), alley = tail.match(/(\d+)弄/);
   const cut = Math.max(lane ? lane.index + lane[0].length : 0, alley ? alley.index + alley[0].length : 0);
   const after = tail.slice(cut);
-  const num = after.match(/(\d+)(?:之(\d+))?號/) || after.match(/(\d+)(?:之(\d+))?$/);
-  return [road, lane ? +lane[1] : null, alley ? +alley[1] : null, num ? +num[1] : null, num && num[2] ? +num[2] : null];
+  const num = after.match(/(\d+)(?:之(\d+))?(?:之\d+)*號(?:之(\d+))?/) || after.match(/(\d+)(?:之(\d+))?$/);
+  return [road, lane ? +lane[1] : null, alley ? +alley[1] : null, num ? +num[1] : null, num && (num[2] || num[3]) ? +(num[2] || num[3]) : null];
 }
 export function parseAddress(text, districtNames) {
   const s = normalize(text);
   let district = null, rest = s;
   const names = [...districtNames].sort((a, b) => b.length - a.length);
-  for (const n of names) if (s.startsWith(n)) { district = n; rest = s.slice(n.length); break; }
+  for (const n of names) if (normTw(s).startsWith(normTw(n))) { district = n; rest = s.slice(n.length); break; }
   if (!district) {
     for (const n of names) {
       const stem = n.slice(0, -1);
@@ -271,10 +288,16 @@ export function parseAddress(text, districtNames) {
       }
     }
   }
+  const rawHouse = houseParts(rest);
+  rest = rest.replace(VILLAGE_RE, "");
   const [road, lane, alley, num, sub] = rest ? parts(rest) : [null, null, null, null, null];
-  return { district, road, lane, alley, num, sub, text: s };
+  // 先保留「萬里加投」等完整地名。查無完整名稱時才嘗試去掉村里。
+  const house = rawHouse || houseParts(rest);
+  return { district, road: road || house?.street || null, lane, alley,
+           num: num ?? (house ? parseInt(house.number, 10) : null), sub, house, text: s };
 }
 export function describe(q) {
+  if (q.house) return q.house.street + q.house.number;
   let out = q.road || "";
   if (q.lane != null) out += ` ${q.lane} 巷`;
   if (q.alley != null) out += ` ${q.alley} 弄`;
@@ -285,9 +308,11 @@ export function describe(q) {
 export function rankByAddress(rows, q) {
   const out = rows.map(x => {
     const sameLane = x.lane === q.lane && (q.alley == null || x.alley === q.alley);
-    let level = 1, gap = 1e6;
-    if (q.num != null && sameLane && x.alley === q.alley && x.num === q.num) { level = 3; gap = 0; }
-    else if (q.lane != null && sameLane) level = 2;
+    let level = q.lane != null && sameLane ? 2 : 1, gap = 1e6;
+    if (q.num != null && sameLane && x.alley === q.alley && x.num === q.num) {
+      const h = q.house && x.addr ? parseAddress(x.addr, [x.dist]).house : null;
+      if (!q.house || !x.addr || (h && normTw(h.street) === normTw(q.house.street) && h.number === q.house.number)) { level = 3; gap = 0; }
+    }
     if (level < 3 && q.num != null && x.num != null && sameLane) {
       const d = x.num - q.num;
       gap = Math.abs(d) * 2 + (((d % 2) + 2) % 2 === 0 ? 0 : 1);
@@ -333,6 +358,17 @@ export function locate(data, name) {
     point = [longest[k], longest[k + 1]];
   }
   return { segments, lanes, point };
+}
+
+// 只接受縣市、行政區、路段、巷弄及完整門牌都相符的結果，避免同名行政區誤用點位。
+export function housePosition(index, q, code) {
+  if (!q.house || !index || index.county !== code || index.district !== normTw(q.district)) return null;
+  const street = normTw(q.house.street), number = q.house.number;
+  const point = index.streets?.[street]?.[number] || index.streets?.[street.replace(VILLAGE_RE, "")]?.[number];
+  if (!Array.isArray(point) || point.length !== 2 || !point.every(Number.isFinite)) return null;
+  const source = code === "G" || code === "Z" ? "OpenStreetMap" : COUNTIES.find(c => c.code === code).name + "政府";
+  return { lat: point[0], lng: point[1], precision: "house", radius: null,
+           note: source + "門牌點位（" + index.month + "）" };
 }
 
 // ------------------------------------------------------------------ 門牌位置推估（core/address.py 的 position）
@@ -1512,14 +1548,16 @@ export function quickSuggest(rawText, data, options = {}) {
   const twCounties = data.twCounties || [];
 
   // 1. 如果輸入包含號、弄、巷等特定門牌，先做精準門牌地址解析
-  const distNames = districts.map(d => d.name);
+  const [county] = addressCounty(rawText, twCounties);
+  const distNames = twCounties.find(c => c.code === county?.code)?.town_names || districts.map(d => d.name);
   const parsed = parseAddress(rawText, distNames);
   if (parsed.road && (parsed.num != null || parsed.lane != null)) {
-    const fullDesc = `${parsed.district ? parsed.district + " " : ""}${describe(parsed)}`;
+    const fullDesc = (county ? county.short : "") + parsed.text;
     results.push({
       type: "address",
       title: fullDesc,
-      sub: "精準門牌定位 · 查看周邊成交行情",
+      countyCode: county?.code || options.county,
+      sub: "查詢位置與周邊成交行情",
       icon: "📍",
       badge: "門牌地址",
       score: 2000,

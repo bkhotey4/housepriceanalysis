@@ -1,0 +1,200 @@
+{
+  "A": {
+    "name": "臺北市",
+    "month": "2026-12",
+    "provider": "Taipei City Government Civil Affairs Bureau",
+    "website": "https://data.gov.tw/dataset/155472",
+    "data": "https://data.openaddresses.io/cache/uploads/jeffdefacto/2026-12-17-io7a0/Taipei_city_2026_12.zip",
+    "file": "tpe.zip",
+    "sha256": "dcfd1fc3558480e3b13deb8531d63fd2359b6784f607ee0583b1afa35909bf77"
+  },
+  "F": {
+    "name": "新北市",
+    "month": "2026-11",
+    "provider": "New Taipei City Government Civil Affairs Bureau",
+    "website": "https://data.gov.tw/dataset/168887",
+    "data": "https://data.openaddresses.io/cache/uploads/jeffdefacto/2026-11-18-om66r/New_Taipei_2026_11.zip",
+    "file": "nwt.zip",
+    "sha256": "bffd650998433f20184cd5fac1ca16923c7efeacbca7302dd9753cf3b220d79a"
+  },
+  "C": {
+    "name": "基隆市",
+    "month": "2026-06",
+    "provider": "Keelung City Government Civil Affairs Bureau",
+    "website": "https://www.klcg.gov.tw/tw/civil/2209-292163.html",
+    "data": "https://data.openaddresses.io/cache/uploads/jeffdefacto/2026-06-04-p46b9/keelung_2026_06.zip",
+    "file": "kee.zip",
+    "sha256": "5c33efcd6fc6134a20e0f75fcd9f720ae98ac18c70253577aa9a5869f38d8e2a"
+  },
+  "H": {
+    "name": "桃園市",
+    "month": "2026-11",
+    "provider": "Taoyuan City Government Civil Affairs Bureau",
+    "website": "https://opendata.tycg.gov.tw/datalist/ec47dbd5-9ed8-4c8d-8ce1-ccb63b1b72e6",
+    "data": "https://data.openaddresses.io/cache/uploads/jeffdefacto/2026-12-17-66e1y/Taoyuan_2026_11.zip",
+    "file": "tao.zip",
+    "sha256": "6e95f8c290793ff14b9fbefc0e5f831edf01d8e036f0e6064226a11f79892eb7"
+  },
+  "O": {
+    "name": "新竹市",
+    "month": "2025-01",
+    "provider": "Hsinchu City Civil Affairs Office",
+    "website": "https://data.gov.tw/dataset/157547",
+    "data": "https://data.openaddresses.io/cache/uploads/jeffdefacto/2025-01-08-4wtub/hsinchu_city.csv.zip",
+    "file": "hsz.zip",
+    "sha256": "dac525af9aea5c9fc90fd40e3e35e545d4437b8a97437fbdf3dc6fd7c84c732f"
+  },
+  "J": {
+    "name": "新竹縣",
+    "month": "2026-06",
+    "provider": "Hsinchu County Civil Affairs Office",
+    "website": "https://data.gov.tw/dataset/172380",
+    "data": "https://data.openaddresses.io/cache/uploads/jeffdefacto/2026-06-04-gni20/Hsinchu_county_2026_06.zip",
+    "file": "hsq.zip",
+    "sha256": "81f54303727bef66ff3d2aeed16f04d46732a29b98fb90583c3f6cefa3895fe2"
+  },
+  "G": {
+    "name": "宜蘭縣",
+    "month": "2026-12",
+    "provider": "OpenStreetMap contributors",
+    "website": "https://www.openstreetmap.org/copyright",
+    "data": "https://download.geofabrik.de/asia/taiwan.html",
+    "file": "hpa-tw.osm.pbf",
+    "sha256": "1b4930358f7968384abbdb35e5e8e0853134f954bf0eba7fdaf27ad44ef0c329"
+  },
+  "K": {
+    "name": "苗栗縣",
+    "month": "2026-06",
+    "provider": "Miaoli Civil Affairs Office",
+    "website": "https://data.gov.tw/dataset/178083",
+    "data": "https://data.openaddresses.io/cache/uploads/jeffdefacto/2026-10-12-n2wsb/Miaoli_2026_06.zip",
+    "file": "mia.zip",
+    "sha256": "4250842067c9c969cb3d73e585b23f0a626ea63bef9bae45cfc4e934ebe1a565"
+  },
+  "B": {
+    "name": "臺中市",
+    "month": "2026-11",
+    "provider": "臺中市政府數位發展局",
+    "website": "https://data.gov.tw/dataset/177460",
+    "data": "https://drive.google.com/file/d/1EM4u-STa8zgjEf-DG-cQit5jI1bbKPjG/view",
+    "file": "hpa-tc-202611.csv",
+    "sha256": "76af583f26aa4c28e0881d186b2869737543aca83c5b9f36add7e1a5c031fec2"
+  },
+  "N": {
+    "name": "彰化縣",
+    "month": "2026-06",
+    "provider": "Changhua County Government Civil Affairs Office",
+    "website": "https://data.gov.tw/dataset/170727",
+    "data": "https://data.openaddresses.io/cache/uploads/jeffdefacto/2026-06-04-h1b1t/Changua_2026_06.zip",
+    "file": "cha.zip",
+    "sha256": "d974712e170b2393f57f6933cb2830866f39bbd3d5383cec4cd9d1f9e15a291c"
+  },
+  "M": {
+    "name": "南投縣",
+    "month": "2026-10",
+    "provider": "Nantou County Government",
+    "website": "https://data.gov.tw/dataset/179397",
+    "data": "https://data.openaddresses.io/cache/uploads/jeffdefacto/2026-12-17-cvip6/Nantou_2026_10.zip",
+    "file": "nan.zip",
+    "sha256": "2574fd3f9616626d9797900da4ce525d1448212516115aa4020804425ecc6ebc"
+  },
+  "P": {
+    "name": "雲林縣",
+    "month": "2025-05",
+    "provider": "Yunlin County Government",
+    "website": "https://data.gov.tw/dataset/166201",
+    "data": "https://data.openaddresses.io/cache/uploads/jeffdefacto/2025-07-22-3tkao/Yunlin_2025_05_05.zip",
+    "file": "yun.zip",
+    "sha256": "f45f72d17870333683215c90df95e188fb87d0d5fd91f6fb61b5b2a77133a262"
+  },
+  "I": {
+    "name": "嘉義市",
+    "month": "2026-12",
+    "provider": "Chiayi City Government",
+    "website": "https://data.gov.tw/dataset/179401",
+    "data": "https://data.openaddresses.io/cache/uploads/jeffdefacto/2026-12-17-h76u0/ChiayiCity_2026_12.zip",
+    "file": "cyi.zip",
+    "sha256": "0921f39c0d37e27545d14df60560b7bd6332182b20f4fdd721c737c0d3ac54e1"
+  },
+  "Q": {
+    "name": "嘉義縣",
+    "month": "2026-09",
+    "provider": "Chiayi County Government",
+    "website": "https://data.gov.tw/dataset/172873",
+    "data": "https://data.openaddresses.io/cache/uploads/jeffdefacto/2026-09-03-jach6/ChiayiCounty_2026_09.zip",
+    "file": "cyq.zip",
+    "sha256": "397d61eb216144b42773f84c073103f8107c36a343cff08dc31b54cd63ec78c8"
+  },
+  "D": {
+    "name": "臺南市",
+    "month": "2025",
+    "provider": "Tainan City Government Civil Affairs Bureau",
+    "website": "https://data.gov.tw/dataset/120044",
+    "data": "https://data.openaddresses.io/cache/uploads/jeffdefacto/2026-06-04-yzkpb/Tainan_2025.zip",
+    "file": "tnn.zip",
+    "sha256": "e17c1dae83ed93785defcd8d3445707312bc992c8f220750db39b5431ad034d2"
+  },
+  "E": {
+    "name": "高雄市",
+    "month": "2026-06",
+    "provider": "Kaohsiung City Government Civil Affairs Bureau",
+    "website": "https://data.kcg.gov.tw/DataSet/Detail/1d7e3a54-6884-4cb0-b07c-c7c9cd411414",
+    "data": "https://data.openaddresses.io/cache/uploads/jeffdefacto/2026-06-04-hc9vz/kaohsiung_2026_06.zip",
+    "file": "khh.zip",
+    "sha256": "22d1df242bdbe98f9f05f32391effae6d76e11627d4b9202e27a71d99c65cbe2"
+  },
+  "T": {
+    "name": "屏東縣",
+    "month": "2026-09",
+    "provider": "Pingtung County Government",
+    "website": "https://data.gov.tw/dataset/170847",
+    "data": "https://data.openaddresses.io/cache/uploads/jeffdefacto/2026-11-18-fpezf/Pingtung_2026_09.zip",
+    "file": "pif.zip",
+    "sha256": "8c86ae0fad2fb83bcba948621bbfc3fe7e2adbb29a55584849fcf0fea38572d0"
+  },
+  "U": {
+    "name": "花蓮縣",
+    "month": "2026-09",
+    "provider": "Hualien County Government",
+    "website": "https://data.gov.tw/dataset/175221",
+    "data": "https://data.openaddresses.io/cache/uploads/jeffdefacto/2026-09-03-p3l6p/Hualien_2026_09.zip",
+    "file": "hua.zip",
+    "sha256": "cc8abed4330faab2ccb1b56cedd5bbf756117a05eab36b37fc550faa85f10d6b"
+  },
+  "V": {
+    "name": "臺東縣",
+    "month": "2026-09",
+    "provider": "Taitung County Government",
+    "website": "https://data.gov.tw/dataset/165619",
+    "data": "https://data.openaddresses.io/cache/uploads/jeffdefacto/2026-09-03-rde8x/Taitung_2026_09.zip",
+    "file": "ttt.zip",
+    "sha256": "60f4113f8712181777017c5bfd9e9e9ac494ce3108944301f6014589f4007188"
+  },
+  "X": {
+    "name": "澎湖縣",
+    "month": "2026-10",
+    "provider": "Penghu County Government",
+    "website": "https://data.gov.tw/dataset/170852",
+    "data": "https://data.openaddresses.io/cache/uploads/jeffdefacto/2026-12-17-yxfy2/Penghu_2026_10.zip",
+    "file": "pen.zip",
+    "sha256": "c8513e73f68c49dc85c1a88c9cd70b0e94b07eb298558775995ad0e58e73b2fa"
+  },
+  "W": {
+    "name": "金門縣",
+    "month": "2026-12",
+    "provider": "Kinmen County Civil Affairs Office",
+    "website": "https://data.gov.tw/dataset/171571",
+    "data": "https://data.openaddresses.io/cache/uploads/jeffdefacto/2026-12-17-6dyra/kinmen_2026_12.zip",
+    "file": "kin.zip",
+    "sha256": "90431afbc87781d3d1725e8f6e752917eb6dc82df4f9f62accf95e6139114fa2"
+  },
+  "Z": {
+    "name": "連江縣",
+    "month": "2026-12",
+    "provider": "OpenStreetMap contributors",
+    "website": "https://www.openstreetmap.org/copyright",
+    "data": "https://download.geofabrik.de/asia/taiwan.html",
+    "file": "hpa-tw.osm.pbf",
+    "sha256": "1b4930358f7968384abbdb35e5e8e0853134f954bf0eba7fdaf27ad44ef0c329"
+  }
+}
