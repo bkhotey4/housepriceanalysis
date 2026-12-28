@@ -42,10 +42,20 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install pillow numpy
-      # 第一次上線還沒有狀態檔時也執行。一般推送及其他排程不重抓門牌。
+      # 初次上線或前次有來源異常，下一次部署也會檢查，避免等到下個月。
+      - name: 確認門牌排程與上次檢查結果
+        id: address_plan
+        if: github.ref == 'refs/heads/main'
+        env:
+          REFRESH: ${{ github.event.schedule == '17 1 15 * *' || inputs.refresh_addresses == true }}
+        run: |
+          status=web/data/addresses/status.json
+          if [[ "$REFRESH" == true || ! -f "$status" ]] || jq -e '.counties | any(.state == "retained" or .via != null)' "$status" > /dev/null; then
+            echo "refresh=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: 檢查全台門牌並測試各區索引
         id: addresses
-        if: github.ref == 'refs/heads/main' && (github.event.schedule == '17 1 15 * *' || inputs.refresh_addresses || hashFiles('web/data/addresses/status.json') == '')
+        if: steps.address_plan.outputs.refresh == 'true'
         timeout-minutes: 25
         run: |
           python -m pip install 'osmium==4.4.0'

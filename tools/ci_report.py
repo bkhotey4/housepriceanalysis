@@ -51,6 +51,7 @@ def data_summary():
             report = json.load(f)
         names = {c["code"]: c["short"] for c in cs}
         summary["addresses_checked"] = report["checked_at"]
+        summary["addresses_backup"] = [names.get(k, k) for k, row in report["counties"].items() if row.get("via")]
         for state in ("updated", "retained"):
             summary["addresses_" + state] = [names.get(k, k) for k, row in report["counties"].items()
                                             if row["state"] == state]

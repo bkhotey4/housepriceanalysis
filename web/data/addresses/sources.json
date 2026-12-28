@@ -76,6 +76,8 @@
     "name": "臺中市",
     "month": "2026-11",
     "provider": "臺中市政府數位發展局",
+    "catalog_year": 115,
+    "catalog_id": "d3502cca-dc77-4d1a-b5b2-25237203811d",
     "website": "https://data.gov.tw/dataset/177460",
     "data": "https://drive.google.com/file/d/1EM4u-STa8zgjEf-DG-cQit5jI1bbKPjG/view",
     "file": "hpa-tc-202611.csv",

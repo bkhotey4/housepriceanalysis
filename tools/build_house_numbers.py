@@ -31,7 +31,7 @@ def norm(value):
 
 
 def csv_rows(path, code):
-    if code == "B":
+    if code == "B" and path.suffix.lower() == ".csv":
         with path.open(encoding="utf-8-sig", newline="") as f:
             for row in csv.DictReader(f):
                 street = (row["街、路段"] or row["地區"]) + row["巷"] + row["弄"]

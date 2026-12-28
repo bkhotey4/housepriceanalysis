@@ -1399,11 +1399,13 @@ async function showAddressUpdates(body) {
     const rows = L.COUNTIES.map(c => {
       const item = report.counties[c.code];
       const state = item.state === "retained" ? '<span class="up">沿用舊版</span>' :
+                    item.via ? '<span class="muted">備援檢查</span>' :
                     item.state === "updated" ? '<span class="fresh">已更新</span>' : "";
       return `<tr><td>${esc(c.short)}${state}</td><td>${esc(item.month)}</td><td class="r">${esc(item.updated_at)}</td></tr>`;
     });
     body.innerHTML = `<p class="muted">最近檢查 ${esc(report.checked_at)} · 每月 15 日檢查</p>
       ${retained.length ? '<p class="note">部分來源未通過檢查，已保留上次可用的門牌。</p>' : ""}
+      ${report.counties.B?.via ? '<p class="note">台中市府連線異常，改查 OpenAddresses 整理的市府資料。僅採用較新的版本。</p>' : ""}
       <table class="list" aria-label="各縣市門牌更新日期"><thead><tr><th>縣市</th><th>資料期別</th><th class="r">本站更新日</th></tr></thead>
       <tbody>${rows.join("")}</tbody></table>
       <p class="muted">各地發布時間不同。宜蘭、連江僅收錄部分 OpenStreetMap 門牌。</p>`;

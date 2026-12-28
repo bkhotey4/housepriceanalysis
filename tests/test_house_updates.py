@@ -69,6 +69,21 @@ class HouseUpdateTest(unittest.TestCase):
                 update.osm_source(sources, Path("."))
             self.assertEqual(get.call_count, 2)
 
+    def test_taichung_official_list_without_catalog(self):
+        old = dict(index.SOURCES["B"], catalog_year=115, catalog_id="test-id")
+        manifest = "檔案名稱,地圖網址\n臺中市115年11月GIS門牌號碼,https://drive.google.com/file/d/nov/view\n"
+        with patch.object(update, "fetch", side_effect=[TimeoutError(), manifest]) as fetch:
+            self.assertEqual(update.taichung_source(old)["month"], "2026-11")
+            self.assertEqual(fetch.call_args.args[0], update.TC_DOWNLOAD + "test-id")
+
+    def test_taichung_backup_never_downgrades(self):
+        old = dict(index.SOURCES["B"], file="nov.csv", month="2026-11")
+        backup = dict(old, file="txg.zip", data="https://data.openaddresses.io/test.zip", month="2026-10")
+        with patch.object(update, "oa_source", return_value=backup), patch.object(update, "fetch") as download:
+            result = update.update_one("B", old, set(), Path("."), Path("."), "2026-12-28", None, alternate=True)
+            self.assertIs(result, old)
+            download.assert_not_called()
+
     def test_validate_district(self):
         with tempfile.TemporaryDirectory() as tmp:
             old = Path(tmp)
@@ -85,6 +100,7 @@ class HouseUpdateTest(unittest.TestCase):
             dest = Path(tmp) / "snapshot"
             dest.mkdir()
             sources = {k: dict(v, month="2026-01") for k, v in index.SOURCES.items()}
+            sources["B"]["catalog_year"] = 116
             (dest / "sources.json").write_text(json.dumps(sources), encoding="utf-8")
             towns = {k: {"信義區"} for k in sources}
             for code in ("A", "F", "C"):

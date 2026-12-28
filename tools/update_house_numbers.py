@@ -20,6 +20,7 @@ from tools import build_house_numbers as index
 
 OA = "https://raw.githubusercontent.com/openaddresses/openaddresses/master/sources/tw/"
 TAICHUNG = "https://opendata.taichung.gov.tw/swagger/api-docs/" + quote("臺中市政府數位發展局") + ".yaml"
+TC_DOWNLOAD = "https://newdatacenter.taichung.gov.tw/api/v1/no-auth/resource.download?rid="
 PBF = "https://download.geofabrik.de/asia/taiwan-latest.osm.pbf"
 OSM = ("G", "Z")
 TZ = dt.timezone(dt.timedelta(hours=8))
@@ -87,7 +88,7 @@ def oa_source(old):
     return dict(old, data=url, month=f"{year}-{int(month):02d}" if month else year)
 
 
-def taichung_source(old):
+def taichung_catalog():
     # 依市府公開目錄找年度清單，資源識別碼可能隨年度變更。
     catalog = fetch(TAICHUNG)
     files = []
@@ -98,8 +99,17 @@ def taichung_source(old):
             files.append((int(title[1]), rid[1]))
     if not files:
         raise ValueError("臺中市目錄找不到年度門牌清單")
-    year, rid = max(files)
-    csv_url = "https://newdatacenter.taichung.gov.tw/api/v1/no-auth/resource.download?rid=" + rid
+    return max(files)
+
+
+def taichung_source(old):
+    try:
+        year, rid = taichung_catalog()
+    except (OSError, http.client.HTTPException, ValueError) as exc:
+        # 目錄站和下載站分開運作。目錄站暫時無法連線時，用上次確認的年度清單。
+        print(f"臺中市目錄無法讀取，重查上次的市府月檔清單：{exc}")
+        year, rid = old["catalog_year"], old["catalog_id"]
+    csv_url = TC_DOWNLOAD + rid
     options = []
     for row in csv.DictReader(io.StringIO(fetch(csv_url), newline="")):
         name = re.search(r"(\d{3})年(\d{1,2})月GIS門牌", row["檔案名稱"])
@@ -109,7 +119,8 @@ def taichung_source(old):
     if not options:
         raise ValueError("臺中市找不到可用的月檔")
     month, key = max(options)
-    return dict(old, month=month, file="hpa-tc-" + month.replace("-", "") + ".csv",
+    return dict(old, month=month, catalog_year=year, catalog_id=rid,
+                file="hpa-tc-" + month.replace("-", "") + ".csv",
                 data=f"https://drive.google.com/file/d/{key}/view")
 
 
@@ -156,22 +167,33 @@ def validate(points, old_dir, towns):
             raise ValueError(f"{town} 超過兩成既有門牌消失或座標大幅移動")
 
 
-def update_one(code, old, towns, work, dest, today, osm):
+def update_one(code, old, towns, work, dest, today, osm, alternate=False):
     if code in OSM:
         if osm is None or old.get("md5") == osm[0]["md5"]:
             return old
         source = dict(old, **osm[0])
         rows = osm[1][code]
     else:
-        source = taichung_source(old) if code == "B" else oa_source(old)
+        if alternate:
+            source = oa_source(dict(old, file="txg.zip"))
+            # 市府月檔常比備援版本新，避免倒退或以較舊的 ZIP 取代同月份市府原檔。
+            if source["month"] <= old["month"] and old["file"].endswith(".csv"):
+                print(f"臺中市 OpenAddresses 期別 {source['month']}，保留市府 {old['month']} 門牌")
+                return old
+        elif code == "B":
+            source = taichung_source(old)
+            if source.get("catalog_year", 0) + 1911 < int(today[:4]) and source["month"] <= old["month"]:
+                raise OSError("尚未取得新年度清單，另查備援版本")
+        else:
+            source = oa_source(old)
         if source["data"] == old["data"] and source["month"] == old["month"]:
-            return old
+            return source
     month = source["month"]
     if not re.fullmatch(r"20\d\d(?:-(?:0[1-9]|1[0-2]))?", month) or not old["month"] <= month <= today[:7]:
         raise ValueError(f"無法採用來源期別 {month}，現有 {old['month']}")
     if code not in OSM:
         url = source["data"]
-        if code == "B":
+        if code == "B" and source["file"].endswith(".csv"):
             key = url.split("/")[-2]
             url = f"https://drive.usercontent.google.com/download?id={key}&export=download&confirm=t"
         path = work / source["file"]
@@ -200,10 +222,18 @@ def refresh(dest, towns, work, today):
     for code, old in sources.items():
         name = old["name"]
         updated = previous.get(code, {}).get("updated_at", BASELINE)
+        fallback = False
         try:
             if code in OSM and osm_error:
                 raise ValueError(f"OpenStreetMap 來源失敗：{osm_error}")
-            county = update_one(code, old, towns[code], work, dest, today, osm)
+            try:
+                county = update_one(code, old, towns[code], work, dest, today, osm)
+            except (OSError, http.client.HTTPException) as exc:
+                if code != "B" or (work / code).exists():
+                    raise
+                print(f"臺中市來源連線失敗，改查 OpenAddresses 整理的市府門牌：{exc}")
+                fallback = True
+                county = update_one(code, old, towns[code], work, dest, today, osm, alternate=True)
         except Exception as exc:
             # 個別來源異常不影響其他縣市。目標目錄是舊版副本，寫入失敗的暫存索引不會被移入。
             state = "retained"
@@ -217,6 +247,8 @@ def refresh(dest, towns, work, today):
             else:
                 state = "current"
         status["counties"][code] = {"month": sources[code]["month"], "updated_at": updated, "state": state}
+        if fallback and state != "retained":
+            status["counties"][code]["via"] = "OpenAddresses"
         print(f"{name} {sources[code]['month']} {state}", flush=True)
     for name, data in (("sources.json", sources), ("status.json", status)):
         (dest / name).write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
