@@ -488,6 +488,14 @@ export async function showAddress(q) {
 }
 // 只保留最近一區，失敗不快取。下載網址只含行政區，門牌在本機比對。
 let houseIndex = null;
+let lodgingIndex = null;
+function loadLodgingIndex() {
+  if (!lodgingIndex) {
+    lodgingIndex = getJSON("data/addresses/lodging.json.gz", 5000)
+      .catch(() => { lodgingIndex = null; return null; });
+  }
+  return lodgingIndex;
+}
 function loadHouseIndex(code, district) {
   const path = "data/addresses/" + code + "/" + encodeURIComponent(L.normTw(district)) + ".json.gz";
   if (houseIndex?.path !== path) {
@@ -509,8 +517,14 @@ export async function pinAt(q, what, label, isSearch) {
   let pos = null;
   const code = county?.code || (!D.tw ? "D" : null);
   if (code && q.house && D.dmap[q.district]) {
-    pos = L.housePosition(await loadHouseIndex(code, q.district), q, code);
+    const index = await loadHouseIndex(code, q.district);
     if (stale()) return;
+    pos = L.housePosition(index, q, code);
+    if (!pos && (code === "G" || code === "Z")) {
+      pos = L.lodgingPosition(await loadLodgingIndex(), q, code);
+      if (stale()) return;
+      if (!pos && code === "G") pos = L.yilanEstimate(index, q);
+    }
   }
   const data = pos ? null : cached || await loadRoads(q.district);
   if (stale()) return;

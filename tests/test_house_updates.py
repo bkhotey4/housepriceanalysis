@@ -10,6 +10,7 @@ from unittest.mock import patch
 from tools import update_house_numbers as update
 from tools import build_house_numbers as index
 from tools import ci_report
+from tools import lodging_points as lodging
 
 
 class HouseUpdateTest(unittest.TestCase):
@@ -52,7 +53,7 @@ class HouseUpdateTest(unittest.TestCase):
         listing = ("檔案名稱,地圖網址\r\n"
                    "臺中市116年2月GIS門牌號碼,https://drive.google.com/file/d/new/view\r\r\n"
                    "臺中市116年1月GIS門牌號碼,https://drive.google.com/file/d/older/view\r\r\n")
-        with patch.object(update, "fetch", side_effect=[catalog, listing]) as get:
+        with patch.object(update, "fetch", side_effect=[catalog, TimeoutError(), listing]) as get:
             result = update.taichung_source(index.SOURCES["B"])
             self.assertTrue(get.call_args.args[0].endswith(rid))
             self.assertEqual(result["month"], "2027-02")
@@ -72,9 +73,57 @@ class HouseUpdateTest(unittest.TestCase):
     def test_taichung_official_list_without_catalog(self):
         old = dict(index.SOURCES["B"], catalog_year=115, catalog_id="test-id")
         manifest = "檔案名稱,地圖網址\n臺中市115年11月GIS門牌號碼,https://drive.google.com/file/d/nov/view\n"
-        with patch.object(update, "fetch", side_effect=[TimeoutError(), manifest]) as fetch:
+        with patch.object(update, "fetch", side_effect=[TimeoutError(), "{}", manifest]) as fetch:
             self.assertEqual(update.taichung_source(old)["month"], "2026-11")
             self.assertEqual(fetch.call_args.args[0], update.TC_DOWNLOAD + "test-id")
+
+    def test_taichung_preview_uses_field_names_and_skips_download_host(self):
+        preview = {"success": True, "payload": {"fields": [
+            {"field": "f2", "title": "地圖網址"}, {"field": "f4", "title": "\ufeff檔案名稱"}],
+            "total": 2, "records": [{"f4": f"臺中市116年{n}月GIS門牌號碼",
+                                   "f2": f"https://drive.google.com/file/d/key-{n}/view"} for n in (11, 2)]}}
+        old = dict(index.SOURCES["B"], month="2027-01")
+        with patch.object(update, "taichung_catalog", return_value=(116, "example")), \
+                patch.object(update, "fetch", return_value=json.dumps(preview)) as fetch:
+            result = update.taichung_source(old)
+            fetch.assert_called_once_with(update.TC_PREVIEW + "example&limit=20")
+            self.assertEqual(result["month"], "2027-11")
+            self.assertIn("key-11", result["data"])
+        preview["payload"]["total"] = 3
+        with patch.object(update, "fetch", return_value=json.dumps(preview)):
+            with self.assertRaisesRegex(ValueError, "不完整"):
+                update.taichung_preview(116, "example")
+
+    def test_lodging_address_and_geo_checks(self):
+        self.assertEqual(lodging.parse("協和村２鄰五結中路2段559巷5-1號", "宜蘭縣", "五結鄉"),
+                         ("五結中路二段559巷", "5之1號"))
+        self.assertEqual(lodging.parse("介壽村3鄰47-3號", "連江縣", "南竿鄉"), ("介壽村", "47之3號"))
+        self.assertIsNone(lodging.parse("公園路98巷17、19號", "宜蘭縣", "五結鄉"))
+        geo = {"roads": {"測試路": [[24.5, 121.72, 24.51, 121.72]]}, "places": {"介壽村": [26.16, 119.95]}}
+        self.assertTrue(lodging.plausible("G", "測試路", (24.505, 121.7202), geo))
+        self.assertFalse(lodging.plausible("G", "測試路", (24.5, 121.82), geo))
+        self.assertFalse(lodging.plausible("Z", "介壽村", (24.5, 121.72), geo))
+
+    def test_lodging_download_failure_preserves_index(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(update, "fetch", side_effect=TimeoutError()):
+            root = Path(tmp)
+            (root / lodging.FILE).write_bytes(b"previous")
+            info = update.refresh_lodging(root, root, {}, "2027-01-15", {"date": "2026-12-28"})
+            self.assertEqual(info, {"date": "2026-12-28", "retained": True})
+            self.assertEqual((root / lodging.FILE).read_bytes(), b"previous")
+
+    def test_lodging_data(self):
+        with gzip.open(index.OUT / lodging.FILE) as f:
+            data = json.load(f)
+        self.assertEqual(set(data["points"]), {"G", "Z"})
+        for code, n in (("G", 12), ("Z", 4)):
+            towns = data["points"][code]
+            self.assertEqual(len(towns), n)
+            self.assertEqual(data["counts"][code], sum(len(h) for t in towns.values() for h in t.values()))
+            for town, streets in towns.items():
+                geo = json.loads((index.ROOT / "web/data/tw" / code / "roads" / (town + ".json")).read_bytes())
+                self.assertTrue(all(lodging.plausible(code, street, pt, geo)
+                                    for street, houses in streets.items() for pt in houses.values()))
 
     def test_taichung_backup_never_downgrades(self):
         old = dict(index.SOURCES["B"], file="nov.csv", month="2026-11")
@@ -126,6 +175,7 @@ class HouseUpdateTest(unittest.TestCase):
                 return "a" * 64, "b" * 32
 
             with patch("builtins.print"), patch.object(update, "osm_source", return_value=None), \
+                    patch.object(update, "refresh_lodging", return_value={}), \
                     patch.object(update, "oa_source", side_effect=lookup), \
                     patch.object(update, "taichung_source", side_effect=lambda old: old), \
                     patch.object(update, "fetch", side_effect=download) as get:

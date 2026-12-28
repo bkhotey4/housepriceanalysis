@@ -25,7 +25,7 @@ const NO_DATA = "#b9bfc6", DIV_NEG = "#1c5cab", DIV_MID = "#d8d7d2", DIV_POS = "
 const WORK_COLOR = "#0b5d57", WATCH_COLOR = "#7a3fb5", SEARCH_COLOR = "#d81b60";
 const MARKER_COLOR = { "商辦": "#2a78d6", "商場": "#eb6834", "科學園區": "#1baf7a", "產業園區": "#eda100", "重劃區": "#e87ba4",
                        "公共建設": "#008300", "交通建設": "#4a3aa7", "住宅開發": "#e34948" };
-export const ZOOM = { district: 40, point: 60, road: 70, pin: { house: 900, lane: 400, alley_mouth: 400, interp: 250, lane_mouth: 250, near_lane: 200 }, address: 120 };
+export const ZOOM = { district: 40, point: 60, road: 70, pin: { house: 900, lodging: 400, lane: 400, alley_mouth: 400, interp: 250, lane_mouth: 250, near_lane: 200 }, address: 120 };
 const STORE = "dth_v1";
 
 function ramp(stops, t) {
@@ -1408,7 +1408,9 @@ async function showAddressUpdates(body) {
       ${report.counties.B?.via ? '<p class="note">台中市府連線異常，改查 OpenAddresses 整理的市府資料。僅採用較新的版本。</p>' : ""}
       <table class="list" aria-label="各縣市門牌更新日期"><thead><tr><th>縣市</th><th>資料期別</th><th class="r">本站更新日</th></tr></thead>
       <tbody>${rows.join("")}</tbody></table>
-      <p class="muted">各地發布時間不同。宜蘭、連江僅收錄部分 OpenStreetMap 門牌。</p>`;
+      <p class="muted">各地發布時間不同。宜蘭、連江只收錄部分 OpenStreetMap 門牌。查無門牌時會比對同址旅宿，並標示為參考位置。</p>
+      ${report.lodging?.counts ? `<p class="muted"><a href="https://data.gov.tw/dataset/7780" target="_blank" rel="noopener">交通部觀光署旅館民宿</a>（政府資料開放授權條款第 1 版）<br>
+      ${esc(report.lodging.date)} · 宜蘭 ${L.fmtNum(report.lodging.counts.G)} 筆、連江 ${L.fmtNum(report.lodging.counts.Z)} 筆${report.lodging.retained ? "（更新失敗，沿用舊版）" : ""}</p>` : ""}`;
   } catch {
     body.textContent = "暫時無法讀取更新紀錄，請稍後重新展開。";
   }

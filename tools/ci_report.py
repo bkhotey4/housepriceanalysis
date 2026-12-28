@@ -51,6 +51,7 @@ def data_summary():
             report = json.load(f)
         names = {c["code"]: c["short"] for c in cs}
         summary["addresses_checked"] = report["checked_at"]
+        summary["lodging"] = report.get("lodging", {})
         summary["addresses_backup"] = [names.get(k, k) for k, row in report["counties"].items() if row.get("via")]
         for state in ("updated", "retained"):
             summary["addresses_" + state] = [names.get(k, k) for k, row in report["counties"].items()
@@ -105,6 +106,8 @@ def main():
     data = data_summary()
     # 各步驟輸出裡的「[提醒]」：沒有失敗、但資料可能不對或太舊（例如下載失敗改用舊資料、筆數突然變少）
     warnings = []
+    if data.get("lodging", {}).get("retained"):
+        warnings.append("[提醒] 宜蘭、連江的旅宿參考點更新失敗，保留上次通過驗證的資料。")
     # 其他資料的排程不會重查門牌，不能據此關閉仍未排除的門牌異常。
     retained = data.get("addresses_retained", [])
     if retained:

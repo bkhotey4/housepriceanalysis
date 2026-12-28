@@ -1240,6 +1240,36 @@ class TaiwanWebTest(unittest.TestCase):
         self.assertEqual(pg.evaluate("__app.S.pin.lat"), pin["lat"])
         self.assertEqual(pg.evaluate("__app.L.addressCounty('大里區測試路1號', __app.D.tw.counties)[0].code"), "B")
 
+    def test_matsu_villages_and_yilan_reference(self):
+        ctx = self.browser.new_context()
+        self.addCleanup(ctx.close)
+        ctx.route("https://**/*", lambda r: r.abort())
+        pg = ctx.new_page()
+        pg.goto(self.url)
+        pg.wait_for_function("window.__app && __app.D.tw")
+        result = pg.evaluate("""() => {
+          const L = __app.L, towns = ["南竿鄉","北竿鄉","東引鄉","莒光鄉"];
+          const query = L.parseAddress("馬祖北竿鄉芹壁村３鄰１７－１號", towns);
+          const addr = {county:"Z", district:"北竿鄉", streets:{"芹壁":{"17之1號":[26.2,120]}}};
+          const other = L.parseAddress("南竿鄉芹壁村17之1號", towns);
+          const hit = L.housePosition(addr, query, "Z");
+          addr.streets["芹壁村"] = {"17之1號":[26.25,120]};
+          const q = L.parseAddress("宜蘭縣五結鄉協和村測試路一段12巷16號",["五結鄉"]);
+          const rd = "測試路一段12巷";
+          const g = {county:"G", district:"五結鄉", streets:{[rd]:{"14號":[24.65,121.75],"18號":[24.6508,121.75]}}};
+          const ref = {date:"2026-11-01", points:{G:{"五結鄉":{[rd]:{"16號":[24.65,121.75]}}}}};
+          const ext = L.parseAddress("五結鄉測試路一段12巷16號之1",["五結鄉"]);
+          const est = L.yilanEstimate(g,q);
+          g.streets[rd]["18號"] = [24.75,121.75];
+          return [hit?.precision, L.housePosition(addr,query,"Z"), L.housePosition(addr,other,"Z"),
+            L.parseAddress("福澳村6號",towns).district, L.parseAddress("莒光鄉東莒福正村2號",towns).road,
+            L.lodgingPosition(ref,q,"G")?.precision,L.lodgingPosition(ref,q,"Z"),L.lodgingPosition(ref,ext,"G"),
+            est?.lat, est?.precision, L.yilanEstimate(g,ext), L.yilanEstimate(g,q)];
+        }""")
+        self.assertEqual(result[:8], ["house", None, None, "南竿鄉", "福正村", "lodging", None, None])
+        self.assertAlmostEqual(result[8], 24.6504)
+        self.assertEqual(result[9:], ["interp", None, None])
+
     def test_house_retry_and_scope(self):
         ctx = self.browser.new_context()
         self.addCleanup(ctx.close)

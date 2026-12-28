@@ -26,6 +26,7 @@ export function countyByName(name) { const n = normTw(name); return COUNTIES.fin
 // 開頭是縣市名稱就拆開：「台北市大安區…」→ [台北市, 大安區…]；「台南善化區…」（省略市）也可以
 export function splitCounty(text) {
   const s = (text || "").trim().replace(/^[0-9０-９]{3,6}\s*(?!號|巷|弄|之)(?=[一-鿿])/u, "");
+  if (/^馬祖(?:南竿|北竿|莒光|東引)鄉/u.test(s)) return [countyByName("連江縣"), s.slice(2)];
   for (const [p, c] of PREFIXES) if (s.startsWith(p)) return [c, s.slice(p.length).trim()];
   for (const c of COUNTIES) for (const head of new Set([c.short.slice(0, 2), c.name.slice(0, 2)]))
     if (s.startsWith(head) && s.length > 3 && (!"市縣區鄉鎮路街巷大里村".includes(s[2]) || /^大.{0,2}區/.test(s.slice(2)))) return [c, s.slice(2).trim()];
@@ -274,11 +275,35 @@ function parts(rest) {
   const num = after.match(/(\d+)(?:之(\d+))?(?:之\d+)*號(?:之(\d+))?/) || after.match(/(\d+)(?:之(\d+))?$/);
   return [road, lane ? +lane[1] : null, alley ? +alley[1] : null, num ? +num[1] : null, num && (num[2] || num[3]) ? +(num[2] || num[3]) : null];
 }
+
+// 馬祖門牌以村名編號。只在連江縣內補全已知村名，避免將其他縣市的同名聚落帶到馬祖。
+const MATSU = {
+  南竿鄉: ["介壽", "復興", "福沃", "清水", "仁愛", "津沙", "馬祖", "珠螺", "四維"],
+  北竿鄉: ["塘岐", "后沃", "橋仔", "芹壁", "坂里", "白沙"],
+  莒光鄉: ["青帆", "田沃", "西坵", "大坪", "福正"],
+  東引鄉: ["中柳", "樂華"],
+};
+const MATSU_ALIASES = { 福澳: "福沃", 后澳: "后沃", 田澳: "田沃", 塘歧: "塘岐" };
+function matsuAddress(rest, district, names) {
+  if (!names.length || !names.every(n => Object.hasOwn(MATSU, n))) return null;
+  const m = rest.match(/^(東莒|西莒)?([一-鿿]{2})村?(?:\d+鄰)?(\d+(?:之\d+)*)(?:號(.*))?$/u);
+  if (!m) return null;
+  const village = MATSU_ALIASES[m[2]] || m[2];
+  const town = names.find(n => MATSU[n].includes(village));
+  if (!town || (district && town !== district)) return null;
+  if (m[1] && (town !== "莒光鄉" || (m[1] === "東莒") !== ["大坪", "福正"].includes(village))) return null;
+  const street = village + "村", house = houseParts(street + m[3] + "號" + (m[4] || ""));
+  if (!house) return null;
+  return { district: town, road: street, lane: null, alley: null, num: parseInt(m[3], 10),
+           sub: +(house.number.split("之")[1]?.replace("號", "") || 0) || null, house };
+}
 export function parseAddress(text, districtNames) {
   const s = normalize(text);
   let district = null, rest = s;
   const names = [...districtNames].sort((a, b) => b.length - a.length);
   for (const n of names) if (normTw(s).startsWith(normTw(n))) { district = n; rest = s.slice(n.length); break; }
+  const village = matsuAddress(rest, district, names);
+  if (village) return { ...village, text: s };
   if (!district) {
     for (const n of names) {
       const stem = n.slice(0, -1);
@@ -360,15 +385,63 @@ export function locate(data, name) {
   return { segments, lanes, point };
 }
 
+function streetKeys(q, code) {
+  const street = normTw(q.house.street);
+  if (code !== "Z") return [...new Set([street, street.replace(VILLAGE_RE, "")])];
+  const name = street.replace(/村$/, "");
+  if (!MATSU[q.district]?.includes(name)) return [street];
+  const alt = Object.keys(MATSU_ALIASES).find(k => MATSU_ALIASES[k] === name);
+  const keys = [street, name, q.district + street];
+  if (alt) keys.push(alt + "村", alt);
+  if (q.district === "莒光鄉") keys.push((["大坪", "福正"].includes(name) ? "東莒" : "西莒") + street);
+  return keys;
+}
+function matchPoint(streets, q, code) {
+  const matches = streetKeys(q, code).map(key => streets?.[key]?.[q.house.number])
+    .filter(p => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite));
+  if (!matches.length || (code === "Z" && matches.some(p => distKm(...p, ...matches[0]) > 0.03))) return null;
+  return matches[0];
+}
 // 只接受縣市、行政區、路段、巷弄及完整門牌都相符的結果，避免同名行政區誤用點位。
 export function housePosition(index, q, code) {
   if (!q.house || !index || index.county !== code || index.district !== normTw(q.district)) return null;
-  const street = normTw(q.house.street), number = q.house.number;
-  const point = index.streets?.[street]?.[number] || index.streets?.[street.replace(VILLAGE_RE, "")]?.[number];
-  if (!Array.isArray(point) || point.length !== 2 || !point.every(Number.isFinite)) return null;
+  const point = matchPoint(index.streets, q, code);
+  if (!point) return null;
   const source = code === "G" || code === "Z" ? "OpenStreetMap" : COUNTIES.find(c => c.code === code).name + "政府";
   return { lat: point[0], lng: point[1], precision: "house", radius: null,
            note: source + "門牌點位（" + index.month + "）" };
+}
+
+export function lodgingPosition(index, q, code) {
+  if (!q.house || !["G", "Z"].includes(code)) return null;
+  const point = matchPoint(index?.points?.[code]?.[q.district], q, code);
+  if (!point) return null;
+  return { lat: point[0], lng: point[1], precision: "lodging", radius: null,
+           note: "旅宿參考位置・同址旅宿登記座標，非門牌測量點（觀光署 " + index.date + "）" };
+}
+
+// 宜蘭同路段、同巷弄，須有同側前後兩筆 OSM 門牌，距離與號差都小才估算。
+// 村落編號未必依序相鄰，這種地址與附號均不插值。
+export function yilanEstimate(index, q) {
+  if (index?.county !== "G" || index.district !== q.district || !q.house ||
+      !/^\d+號$/.test(q.house.number) || !/[路街]|大道/.test(q.house.street)) return null;
+  const n = parseInt(q.house.number, 10);
+  for (const key of streetKeys(q, "G")) {
+    const points = index.streets?.[key];
+    if (!points) continue;
+    let low = 0, high = 0;
+    for (let i = 2; i <= 20; i += 2) {
+      if (!low && points[(n - i) + "號"]) low = i;
+      if (!high && points[(n + i) + "號"]) high = i;
+    }
+    if (!low || !high || low + high > 24) continue;
+    const a = points[(n - low) + "號"], b = points[(n + high) + "號"];
+    if (distKm(...a, ...b) > 0.15) continue;
+    const f = low / (low + high);
+    return { lat: a[0] + (b[0] - a[0]) * f, lng: a[1] + (b[1] - a[1]) * f,
+             precision: "interp", radius: 0.15, note: "概略位置・依同路段 " + (n - low) + " 號及 " + (n + high) + " 號推估" };
+  }
+  return null;
 }
 
 // ------------------------------------------------------------------ 門牌位置推估（core/address.py 的 position）
@@ -452,7 +525,9 @@ export function position(data, q) {
                                           radius: PRECISION[precision][1], spot });
   const { chains, anchors } = laneAnchors(data, road);
   if (!chains.length) {
-    const loc = locate(data, road);
+    const place = Object.hasOwn(MATSU, q.district) &&
+      ({ 福沃村: "福澳村", 后沃村: "后澳村", 馬祖村: "馬港", 仁愛村: "鐵板村" })[road];
+    const loc = locate(data, road) || (place && locate(data, place));
     if (!loc) return null;
     return out(loc.point, !loc.segments.length && !loc.lanes.length ? "settlement" : "road", road);
   }

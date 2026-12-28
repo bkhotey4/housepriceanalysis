@@ -16,11 +16,13 @@ from pathlib import Path
 from urllib.parse import quote, urlsplit
 
 from tools import build_house_numbers as index
+from tools import lodging_points
 
 
 OA = "https://raw.githubusercontent.com/openaddresses/openaddresses/master/sources/tw/"
 TAICHUNG = "https://opendata.taichung.gov.tw/swagger/api-docs/" + quote("臺中市政府數位發展局") + ".yaml"
 TC_DOWNLOAD = "https://newdatacenter.taichung.gov.tw/api/v1/no-auth/resource.download?rid="
+TC_PREVIEW = "https://opendata.taichung.gov.tw/api/v1/data_store.view?rid="
 PBF = "https://download.geofabrik.de/asia/taiwan-latest.osm.pbf"
 OSM = ("G", "Z")
 TZ = dt.timezone(dt.timedelta(hours=8))
@@ -102,6 +104,29 @@ def taichung_catalog():
     return max(files)
 
 
+def taichung_month(rows, year):
+    options = []
+    for row in rows:
+        name = re.search(r"(\d{3})年(0?[1-9]|1[0-2])月GIS門牌", row["檔案名稱"])
+        key = re.match(r"https://drive\.google\.com/file/d/([A-Za-z0-9_-]+)/", row["地圖網址"])
+        if name and int(name[1]) == year and key:
+            options.append((f"{year + 1911}-{int(name[2]):02d}", key[1]))
+    if not options:
+        raise ValueError("臺中市找不到可用的月檔")
+    return max(options)
+
+
+def taichung_preview(year, rid):
+    # 與市府開放資料平臺「預覽」使用相同的資料。整年最多 12 份，檢查回傳筆數以免截斷。
+    result = json.loads(fetch(TC_PREVIEW + rid + "&limit=20"))
+    data = result["payload"]
+    if result["success"] is not True or len(data["records"]) != data["total"]:
+        raise ValueError("市府月檔清單不完整")
+    columns = {f["title"].lstrip("\ufeff"): f["field"] for f in data["fields"]}
+    rows = [{k: rec[columns[k]] for k in ("檔案名稱", "地圖網址")} for rec in data["records"]]
+    return taichung_month(rows, year)
+
+
 def taichung_source(old):
     try:
         year, rid = taichung_catalog()
@@ -109,16 +134,16 @@ def taichung_source(old):
         # 目錄站和下載站分開運作。目錄站暫時無法連線時，用上次確認的年度清單。
         print(f"臺中市目錄無法讀取，重查上次的市府月檔清單：{exc}")
         year, rid = old["catalog_year"], old["catalog_id"]
-    csv_url = TC_DOWNLOAD + rid
-    options = []
-    for row in csv.DictReader(io.StringIO(fetch(csv_url), newline="")):
-        name = re.search(r"(\d{3})年(\d{1,2})月GIS門牌", row["檔案名稱"])
-        key = re.match(r"https://drive\.google\.com/file/d/([A-Za-z0-9_-]+)/", row["地圖網址"])
-        if name and int(name[1]) == year and key:
-            options.append((f"{year + 1911}-{int(name[2]):02d}", key[1]))
-    if not options:
-        raise ValueError("臺中市找不到可用的月檔")
-    month, key = max(options)
+    try:
+        month, key = taichung_preview(year, rid)
+        if month < old["month"]:
+            raise ValueError("預覽清單期別早於本站")
+        print(f"臺中市開放資料平臺 API 已確認市府月檔 {month}")
+    except (OSError, http.client.HTTPException, ValueError, KeyError, TypeError, AttributeError) as exc:
+        print(f"臺中市預覽無法確認月檔，改查市府 CSV：{exc}")
+        text = fetch(TC_DOWNLOAD + rid)
+        month, key = taichung_month(csv.DictReader(io.StringIO(text, newline="")), year)
+        print(f"臺中市 CSV 已確認市府月檔 {month}")
     return dict(old, month=month, catalog_year=year, catalog_id=rid,
                 file="hpa-tc-" + month.replace("-", "") + ".csv",
                 data=f"https://drive.google.com/file/d/{key}/view")
@@ -207,12 +232,25 @@ def update_one(code, old, towns, work, dest, today, osm, alternate=False):
     return source
 
 
+def refresh_lodging(dest, work, towns, today, previous):
+    archive = work / "Hotel-json.zip"
+    try:
+        fetch(lodging_points.URL, archive, 32 * MIB)
+        info = lodging_points.install(archive, dest, towns, today)
+        print(f"交通部觀光署旅宿參考點 {info['date']} {info['counts']}")
+        return info
+    except Exception as exc:
+        print(f"[提醒] 旅宿參考點保留舊版：{type(exc).__name__} {str(exc)[:180]}")
+        return dict(previous, retained=True)
+
+
 def refresh(dest, towns, work, today):
     sources = json.loads((dest / "sources.json").read_text(encoding="utf-8"))
     if sources.keys() != towns.keys() or len(sources) != 22:
         raise ValueError("門牌來源與全台行政區清單不符")
     status_path = dest / "status.json"
-    previous = json.loads(status_path.read_text(encoding="utf-8"))["counties"] if status_path.exists() else {}
+    last = json.loads(status_path.read_text(encoding="utf-8")) if status_path.exists() else {}
+    previous = last.get("counties", {})
     status = {"checked_at": today, "counties": {}}
     osm, osm_error = None, None
     try:
@@ -250,6 +288,7 @@ def refresh(dest, towns, work, today):
         if fallback and state != "retained":
             status["counties"][code]["via"] = "OpenAddresses"
         print(f"{name} {sources[code]['month']} {state}", flush=True)
+    status["lodging"] = refresh_lodging(dest, work, towns, today, last.get("lodging", {}))
     for name, data in (("sources.json", sources), ("status.json", status)):
         (dest / name).write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return status
@@ -270,7 +309,7 @@ def main():
         failed = [k for k, v in status["counties"].items() if v["state"] == "retained"]
         print(f"22 縣市完成檢查，{len(failed)} 個縣市因異常保留原資料")
         if args.dry_run:
-            return int(bool(failed))
+            return int(bool(failed or status["lodging"].get("retained")))
         backup = work / "previous"
         index.OUT.rename(backup)
         try:
