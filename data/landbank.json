@@ -1,5 +1,5 @@
 {
- "as_of": "2026-12-21",
+ "as_of": "2026-12-28",
  "note": "建商、開發商取得土地（購地、合建、都更、標售得標、地上權）的公開紀錄。每週雲端排程從公開資訊觀測站重大訊息、各縣市標售公告與新聞整理；每筆都附來源。",
  "items": [
   {
@@ -1673,6 +1673,34 @@
      "title": "壽險一出手就砸336億元 拿下最大宗公辦都更案「信義犁和案」（自由財經）",
      "url": "https://ec.ltn.com.tw/article/breakingnews/5653739",
      "date": "2026-11-26"
+    }
+   ]
+  },
+  {
+   "developer": "達麗建設",
+   "county": "D",
+   "district": "東區",
+   "location": "平實段（含公宅、R10、R12，平實營區公辦都更）",
+   "date": "2026-12-15",
+   "deal": "營造承攬",
+   "contractor": "寶信營造（達麗子公司）",
+   "status": "已取得建照",
+   "area_ping": null,
+   "amount_wan": 304283,
+   "plan": "平實段新建工程（公辦都更），興建住宅大樓出售，含公宅；公告日尚未正式簽約",
+   "lat": null,
+   "lng": null,
+   "confidence": "高",
+   "sources": [
+    {
+     "title": "【公告】達麗台南市東區平實段新建工程發包予寶信營造（Yahoo 股市轉載公開資訊觀測站）",
+     "url": "https://tw.stock.yahoo.com/news/%E5%85%AC%E5%91%8A-%E9%81%94%E9%BA%97%E5%8F%B0%E5%8D%97%E5%B8%82%E6%9D%B1%E5%8D%80%E5%B9%B3%E5%AF%A6%E6%AE%B5%E6%96%B0%E5%BB%BA%E5%B7%A5%E7%A8%8B%E7%99%BC%E5%8C%85%E4%BA%88%E5%AF%B6%E4%BF%A1%E7%87%9F%E9%80%A0-%E8%82%A1-%E5%85%AC%E5%8F%B8-102530514.html",
+     "date": "2026-12-15"
+    },
+    {
+     "title": "達麗台南市東區平實段新建工程發包予寶信營造，計約30.43億元（MoneyDJ）",
+     "url": "https://www.moneydj.com/kmdj/news/newsviewer.aspx?a=50acd47f-33c7-4c8d-9ecb-6f7dde030194",
+     "date": "2026-12-16"
     }
    ]
   }

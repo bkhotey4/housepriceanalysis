@@ -1,5 +1,5 @@
 {
- "as_of": "2026-12-21",
+ "as_of": "2026-12-28",
  "note": "即將開幕的連鎖店與大型商場：每週雲端排程從新聞、品牌公告、徵才資訊與建照開放資料整理。只是公開線索，開幕時間常延後或取消。",
  "items": [
   {
@@ -295,14 +295,19 @@
    "category": "其他",
    "county": "D",
    "district": "善化區",
-   "location": "善化南科園區旁",
+   "location": "善美大道與善福二路口（南科 FG 區）",
    "stage": "施工中",
    "expected": "2028",
-   "updated": "2026-11-16",
+   "updated": "2026-12-28",
    "lat": 23.118,
    "lng": 120.29,
    "confidence": "中",
    "sources": [
+    {
+     "title": "台南六大飯店新地標：全台首座水下美術館「逸點亦旅」即將登場（Bella儂儂）",
+     "url": "https://www.bella.tw/articles/design&gadget/61158/tainan-new-six-hotels-and-commercial-developments",
+     "date": "2026-11-18"
+    },
     {
      "title": "台南商場、飯店2026年接力開幕 專家看好正面帶動房市（經濟日報）",
      "url": "https://money.udn.com/money/story/5930/9178641",
@@ -1959,16 +1964,21 @@
    "brand": "Days Inn by Wyndham（溫德姆酒店集團）",
    "category": "其他",
    "county": "D",
-   "district": "未載明（南科周邊）",
-   "location": "原「新大南科大飯店」改裝升級（來源未寫地址）",
+   "district": "新市區",
+   "location": "中正路 406 號（原「新大南科大飯店」改裝升級）",
    "stage": "已確認",
    "expected": "2027",
-   "updated": "2026-11-16",
+   "updated": "2026-12-28",
    "lat": null,
    "lng": null,
    "confidence": "中",
    "note": "聯合報 2026-11-04：溫德姆簽下台灣 4 家酒店，台南南科戴斯精選酒店 106 間客房、約 500 平方公尺會議空間，預計 2027 年第二季開幕，合作業主新大集團",
    "sources": [
+    {
+     "title": "台南六大飯店新地標：全台首座水下美術館「逸點亦旅」即將登場（Bella儂儂）",
+     "url": "https://www.bella.tw/articles/design&gadget/61158/tainan-new-six-hotels-and-commercial-developments",
+     "date": "2026-11-18"
+    },
     {
      "title": "溫德姆一次簽下台灣4家酒店！「溫德姆花園、速8」兩大品牌首度登台（聯合報）",
      "url": "https://travel.udn.com/travel/story/7186/9857414",
@@ -2342,13 +2352,18 @@
    "district": "東區",
    "location": "南紡購物中心（中華東路一段 366 號），館別樓層未載",
    "stage": "已確認",
-   "expected": "2027",
-   "updated": "2026-11-16",
-   "note": "南紡 2026-10-27 法說會（經濟日報）：「漢來美食旗下人氣自助餐品牌『島語』也將於明年第1季進駐」「『島語』則規劃明年第1季進駐」；為南紡 A1、A2 館優化招商的一部分，與 IKEA 台南首店同列明年業績動能；漢來美食官網最新消息頁 11-16 讀取無內容，未見品牌官方公告；expected 來源寫 2027 年第 1 季，未給月份",
+   "expected": "2027-02",
+   "updated": "2026-12-28",
+   "note": "最快 2027 年 2 月開幕，較原先預期的 1 月延後（聯合新聞網 2026-11-26）；南紡 2026-10-27 法說會稱 2027 年第 1 季進駐",
    "lat": 22.991,
    "lng": 120.233,
    "confidence": "中",
    "sources": [
+    {
+     "title": "2027年吃到飽布局曝光！「最難訂Buffet」島語台南店2月登場（聯合新聞網）",
+     "url": "https://travel.udn.com/travel/story/7193/9903160",
+     "date": "2026-11-26"
+    },
     {
      "title": "南紡法說會／紡織本業改善有成 越南紡紗回溫、明年上半年續看好（經濟日報）",
      "url": "https://udn.com/news/story/7252/9840245",
