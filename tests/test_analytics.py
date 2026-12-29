@@ -130,8 +130,42 @@ class AnalyticsWebTest(unittest.TestCase):
         pg.click("#find-close")
         pg.click("#btn-menu")
         pg.uncheck('#menu [data-set="analytics"]')
-        self.assertFalse(pg.evaluate("JSON.parse(localStorage.dth_v1).settings.analytics"))
+        self.assertEqual(pg.evaluate("localStorage.getItem('housepriceanalysis.analytics')"), "off")
         pg.goto(BASE + "trend.html")
         self.assertFalse(pg.locator("script[data-cf-beacon]").count())
         self.assertEqual(len(self.beacons), 1)
+        self.assertFalse(self.errors)
+
+
+    @unittest.skipUnless((WEB / "data/tw/index.json").exists(), "需要全台網頁版資料")
+    def test_two_open_maps_keep_analytics_preference(self):
+        self.run_app = True
+        a = self.page
+        self.context.add_init_script("Object.defineProperty(navigator,'webdriver',{value:false})")
+        b = self.context.new_page()
+        for pg in (a, b):
+            pg.goto(BASE)
+            pg.wait_for_selector("#boot", state="hidden")
+            pg.click("#btn-menu")
+        self.assertEqual(len(self.beacons), 2)
+
+        a.uncheck('#menu [data-set="analytics"]')
+        b.uncheck('#menu [data-set="town"]')  # B loaded settings before A opted out.
+        self.assertEqual(b.evaluate("localStorage.getItem('housepriceanalysis.analytics')"), "off")
+        b.click("#btn-menu")
+        b.click("#btn-menu")
+        self.assertFalse(b.locator('#menu [data-set="analytics"]').is_checked())
+        b.reload()
+        b.wait_for_selector("#boot", state="hidden")
+        self.assertFalse(b.locator("script[data-cf-beacon]").count())
+        a.goto(BASE + "trend.html")
+        self.assertFalse(a.locator("script[data-cf-beacon]").count())
+        self.assertEqual(len(self.beacons), 2)
+
+        b.click("#btn-menu")
+        b.check('#menu [data-set="analytics"]')
+        self.assertEqual(b.evaluate("localStorage.getItem('housepriceanalysis.analytics')"), "on")
+        a.reload()
+        self.assertEqual(a.locator("script[data-cf-beacon]").count(), 1)
+        self.assertEqual(len(self.beacons), 3)
         self.assertFalse(self.errors)

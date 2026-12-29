@@ -27,6 +27,15 @@ const MARKER_COLOR = { "商辦": "#2a78d6", "商場": "#eb6834", "科學園區":
                        "公共建設": "#008300", "交通建設": "#4a3aa7", "住宅開發": "#e34948" };
 export const ZOOM = { district: 40, point: 60, road: 70, pin: { house: 900, lodging: 400, lane: 400, alley_mouth: 400, interp: 250, lane_mouth: 250, near_lane: 200 }, address: 120 };
 const STORE = "dth_v1";
+// 獨立保存隱私選擇，避免其他分頁儲存舊地圖設定時覆蓋。
+const ANALYTICS_STORE = "housepriceanalysis.analytics";
+function analyticsAllowed() {
+  try {
+    const preference = localStorage.getItem(ANALYTICS_STORE);
+    if (preference !== null) return preference === "on";
+    return JSON.parse(localStorage.getItem(STORE) || "{}")?.settings?.analytics !== false;
+  } catch { return false; }
+}
 
 function ramp(stops, t) {
   t = Math.max(0, Math.min(1, t));
@@ -1436,7 +1445,7 @@ function renderMenu() {
     <p class="muted">不符合預算或通勤範圍的行政區，柱子會縮成灰色小方塊。</p>
     <h3>資料</h3>
     ${document.querySelector('script[src="js/analytics.js"]')?.dataset.site ? `
-    <label class="chk"><input type="checkbox" data-set="analytics"${s.analytics !== false ? " checked" : ""}> 允許 Cloudflare 統計網站流量</label>
+    <label class="chk"><input type="checkbox" data-set="analytics"${analyticsAllowed() ? " checked" : ""}> 允許 Cloudflare 統計網站流量</label>
     <p class="muted">統計地圖及走勢頁的瀏覽量、來源與載入速度。下次開啟或重新整理生效。瀏覽器開啟「不要追蹤」或全球隱私控制時會自動停用。</p>` : ""}
     <details class="more" id="address-updates"><summary>全台門牌更新紀錄</summary>
       <div aria-live="polite">讀取門牌更新紀錄中…</div></details>
@@ -1480,6 +1489,14 @@ function problemSection() {
 }
 function onSetting(el) {
   const k = el.dataset.set, v = el.type === "checkbox" ? el.checked : el.value;
+  if (k === "analytics") {
+    try { localStorage.setItem(ANALYTICS_STORE, v ? "on" : "off"); }
+    catch {
+      el.checked = analyticsAllowed();
+      toast("無法儲存流量統計設定，請確認瀏覽器允許儲存資料後再試一次。");
+    }
+    return;
+  }
   S.settings[k] = v; saveStore();
   view.layerOn = { town: S.settings.town, liq: S.settings.liq, slide: S.settings.slide, fault: S.settings.fault };
   view.show.hires = S.settings.hires; view.show.lines = S.settings.lines; view.show.labels = S.settings.labels;

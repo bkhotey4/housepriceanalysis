@@ -5,7 +5,10 @@
       !/^\/housepriceanalysis\/(?:index\.html|trend\.html)?$/.test(location.pathname)) return;
   if (navigator.doNotTrack === "1" || navigator.globalPrivacyControl || navigator.webdriver) return;
   try {
-    if (JSON.parse(localStorage.getItem("dth_v1") || "{}")?.settings?.analytics === false) return;
+    // 與地圖選單共用獨立偏好；舊版設定只在尚未明確選擇時採用。
+    const preference = localStorage.getItem("housepriceanalysis.analytics");
+    if (preference !== null ? preference !== "on" :
+        JSON.parse(localStorage.getItem("dth_v1") || "{}")?.settings?.analytics === false) return;
   } catch { return; }
   if (document.querySelector("script[data-cf-beacon]") || !navigator.onLine) return;
   // 縣市、篩選與分享連結會改寫網址。只計整頁瀏覽，不把站內操作當成新頁面。
