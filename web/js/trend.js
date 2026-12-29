@@ -236,4 +236,4 @@ function wire(R) {
   });
 }
 
-load();
+if (!document.documentElement.dataset.redirecting) load();

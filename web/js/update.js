@@ -1,7 +1,27 @@
 // 兩個入口都在載入資料前開始檢查。未經部署的本機預覽不註冊離線快取。
 (() => {
-  const pageVersion = document.currentScript.dataset.release;
-  if (!pageVersion || !("serviceWorker" in navigator)) return;
+  const { release: pageVersion, legacy } = document.currentScript.dataset;
+  if (!pageVersion) return;
+
+  // 只從部署指定的舊站跳到這頁的固定正式網址。備份入口與已快取的離線頁保留在原站。
+  const target = document.querySelector('link[rel="canonical"]')?.href;
+  if (legacy && location.href.startsWith(legacy) && navigator.onLine && target &&
+      new URL(target).origin !== location.origin && new URLSearchParams(location.search).get("backup") !== "1") {
+    document.documentElement.dataset.redirecting = "true";
+    const next = target + location.search + location.hash;
+    let count = 0;
+    try {
+      if (!localStorage.getItem("dth_watch_moved_v1")) {
+        const list = JSON.parse(localStorage.getItem("dth_v1") || "{}").watch;
+        if (Array.isArray(list)) count = list.length;
+      }
+    } catch { /* 不改寫讀不到的舊資料，仍可從備份入口重試 */ }
+    if (count && window.top === window) {
+      import("./transfer.js").then(m => m.offerTransfer(count, next)).catch(() => location.replace(next));
+    } else location.replace(next);
+    return;
+  }
+  if (!("serviceWorker" in navigator)) return;
 
   const sw = navigator.serviceWorker;
   const entry = location.href; // 首頁載入後會把 find=1 等一次性參數從網址移除。

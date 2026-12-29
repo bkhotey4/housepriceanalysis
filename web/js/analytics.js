@@ -1,5 +1,6 @@
 // 地圖和走勢頁各載入一次。站點代號由 Pages 部署時填入，本機及其他站台不送資料。
 (() => {
+  if (document.documentElement.dataset.redirecting) return;
   const token = document.currentScript?.dataset.site;
   const host = document.currentScript?.dataset.host;
   if (!/^[0-9a-f]{32}$/.test(token) || !host || location.origin !== "https://" + host) return;

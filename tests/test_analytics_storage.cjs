@@ -31,15 +31,16 @@ function storage(seed = {}) {
     setItem(k, v) { if (this.denyWrite) throw Error('denied'); data.set(k, String(v)); },
   };
 }
-function mapTab(localStorage) {
-  const notices = [];
+function mapTab(localStorage, origin = 'https://housepricetw.pages.dev') {
+  const notices = [], events = {};
   const menu = {innerHTML:''};
   const common = {addEventListener() {}, classList: {remove() {}}};
   const ctx = {
-    localStorage, S: {settings:{}, watch:[]},
+    localStorage, S: {settings:{}, watch:[]}, location:{origin},
+    window:{addEventListener:(name, fn) => events[name] = fn},
     document: {querySelector: () => ({dataset: {site: TOKEN}})},
     $: sel => sel === '#menu-body' ? menu : common,
-    D: {tw:false, meta:{}}, L: {fmtNum:String}, FLOOD_URL:'test',
+    D: {tw:false, meta:{}}, L: {fmtNum:String, PUBLIC_HOME:'https://housepricetw.pages.dev/'}, FLOOD_URL:'test',
     esc:String, isStandalone: () => true, budgetCalc: () => '', workplaceOptions: () => '',
     modeName: () => '', problemSection: () => '', toast: m => notices.push(m),
     view: {show:{}, request() {}},
@@ -47,7 +48,7 @@ function mapTab(localStorage) {
   vm.createContext(ctx);
   vm.runInContext(code + '\nloadStore();', ctx);
   return {
-    ctx, notices,
+    ctx, notices, storageEvent: e => events.storage(e),
     toggle(key, checked) {
       const el = {dataset:{set:key}, type:'checkbox', checked};
       ctx.onSetting(el);
@@ -59,11 +60,11 @@ function mapTab(localStorage) {
     },
   };
 }
-function page(storage, {path='/housepriceanalysis/', origin='https://bkhotey4.github.io', host='bkhotey4.github.io', token=TOKEN, nav={}, duplicate=false} = {}) {
+function page(storage, {path='/housepriceanalysis/', origin='https://bkhotey4.github.io', host='bkhotey4.github.io', token=TOKEN, nav={}, duplicate=false, redirecting=false} = {}) {
   const appends = [];
   vm.runInNewContext(loader, {
     document: {
-      currentScript:{dataset:{site:token,host}},
+      currentScript:{dataset:{site:token,host}}, documentElement:{dataset:redirecting ? {redirecting:'true'} : {}},
       querySelector: () => duplicate ? {} : null,
       createElement: () => ({dataset:{}}),
       head:{append: s => appends.push(s)},
@@ -188,4 +189,34 @@ test('new site also protects a same-origin opt-out from stale settings; old site
   assert.equal(page(newStorage, atlas('/trend')).length, 1);
   assert.equal(page(newStorage, atlas('/trend', {nav:{globalPrivacyControl:true}})).length, 0);
   assert.equal(page(newStorage, atlas('/', {nav:{doNotTrack:'1'}})).length, 0);
+});
+
+test('redirected old page never starts a beacon even with explicit on', () => {
+  assert.equal(page(storage({[KEY]:'on'}), {redirecting:true}).length, 0);
+});
+
+test('watchlist merge and cross-tab listener preserve separate analytics preference', () => {
+  const original = {settings:{town:true}, watch:[{id:'same', name:'current'}]};
+  const st = storage({dth_v1:JSON.stringify(original)});
+  const map = mapTab(st);
+  map.toggle('analytics', false);
+  const before = st.getItem('dth_v1');
+  const transfer = readFileSync(resolve(web, 'js/transfer.js'), 'utf8');
+  const end = transfer.indexOf('// 僅在新站獨立的接收頁');
+  assert.ok(end > 0);
+  const receiver = vm.createContext({localStorage:st});
+  vm.runInContext(transfer.slice(0, end), receiver);
+  const incoming = [{id:'same',name:'old'}, {id:'new', name:'added', analytics:true}];
+  assert.equal(receiver.merge(incoming), 1);
+  const after = st.getItem('dth_v1');
+  map.storageEvent({key:'dth_v1',oldValue:before,newValue:after});
+  map.storageEvent({key:KEY,oldValue:'on',newValue:'off'});
+  map.toggle('town', false);
+  const saved = JSON.parse(st.getItem('dth_v1'));
+  assert.deepEqual(saved.watch.map(w => [w.id,w.name]), [['same','current'],['new','added']]);
+  assert.equal('analytics' in saved.watch[1], false);
+  assert.equal(saved.settings.town,false);
+  assert.equal(st.getItem(KEY),'off');
+  assert.equal(map.analyticsChecked(),false);
+  assert.equal(page(st, atlas('/trend')).length,0);
 });

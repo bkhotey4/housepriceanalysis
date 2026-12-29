@@ -64,6 +64,24 @@ export function saveStore() {
   try { localStorage.setItem(STORE, JSON.stringify({ settings: S.settings, watch: S.watch })); } catch (e) { toast("這個瀏覽器不允許儲存資料（可能是私密瀏覽），設定與看屋清單關掉後不會保留。"); }
 }
 
+// 接收頁在另一個分頁合併清單。已開著的地圖也補上新增的物件，避免下次存設定時蓋掉它們。
+window.addEventListener("storage", e => {
+  if (e.key !== STORE || !e.newValue || location.origin + "/" !== L.PUBLIC_HOME) return;
+  let before, after;
+  try {
+    before = JSON.parse(e.oldValue || "{}").watch || [];
+    after = JSON.parse(e.newValue).watch;
+  } catch { return; }
+  if (!Array.isArray(before) || !Array.isArray(after) || after.length <= before.length) return;
+  const known = new Set([...before, ...S.watch].map(w => w?.id));
+  const added = after.filter(w => w?.id && w.name && !known.has(w.id));
+  if (!added.length) return;
+  S.watch.push(...added);
+  if (!S.ready) return;
+  refreshPins();
+  if (S.tab === "watch" && !document.activeElement?.matches("input, textarea, select")) renderPanel();
+});
+
 // ------------------------------------------------------------------ 資料
 export const D = { roads: new Map(), roadsErr: new Set() };
 // 淹水潛勢：國家災害防救科技中心「3D 災害潛勢地圖」（官方圖資沒有開放給其他網站直接疊圖，所以用連結開啟）
@@ -819,9 +837,11 @@ function shareParams() {
   return p;
 }
 function shareUrl(publicLink = true) {
-  const q = shareParams().toString();
+  const params = shareParams();
+  if (!publicLink && L.LEGACY_SITE && new URLSearchParams(location.search).get("backup") === "1") params.set("backup", "1");
+  const q = params.toString();
   const base = publicLink && L.LEGACY_SITE ? L.PUBLIC_HOME : location.origin + location.pathname;
-  return base + (q ? "?" + q : "");
+  return base + (q ? "?" + q : "") + (publicLink ? "" : location.hash);
 }
 function syncUrl() {
   if (!S.ready) return;            // 啟動還原完成前不要動網址（還要讀裡面的參數）
@@ -2155,6 +2175,7 @@ export async function enterCounty(code, fly = true) {
 
 // ------------------------------------------------------------------ 啟動
 export async function main() {
+  if (document.documentElement.dataset.redirecting) return;
   loadStore();
   applyTheme();
   matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", applyTheme);
@@ -2273,6 +2294,7 @@ export async function main() {
     loadTx("data/tx.json");
   }
   applyShared(params);
+  if (params.get("backup") === "1") { openTab("watch"); sheet("half"); }
   S.ready = true; syncUrl();
   for (const button of document.querySelectorAll("#main-nav button")) button.disabled = false;
   if (params.get("find") === "1" && !params.get("q")) $("#btn-finder").click();
