@@ -1,8 +1,11 @@
 // 地圖和走勢頁各載入一次。站點代號由 Pages 部署時填入，本機及其他站台不送資料。
 (() => {
   const token = document.currentScript?.dataset.site;
-  if (!/^[0-9a-f]{32}$/.test(token) || location.origin !== "https://bkhotey4.github.io" ||
-      !/^\/housepriceanalysis\/(?:index\.html|trend\.html)?$/.test(location.pathname)) return;
+  const host = document.currentScript?.dataset.host;
+  if (!/^[0-9a-f]{32}$/.test(token) || !host || location.origin !== "https://" + host) return;
+  const entry = host === "tw-homeatlas.pages.dev" ? /^\/(?:index\.html|trend(?:\.html)?)?$/ :
+    /^\/housepriceanalysis\/(?:index\.html|trend\.html)?$/;
+  if (!entry.test(location.pathname)) return;
   if (navigator.doNotTrack === "1" || navigator.globalPrivacyControl || navigator.webdriver) return;
   try {
     if (JSON.parse(localStorage.getItem("dth_v1") || "{}")?.settings?.analytics === false) return;

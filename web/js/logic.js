@@ -7,8 +7,13 @@ export const KM_LAT = 110.57;
 export let KM_LNG = 111.32 * Math.cos(LAT0 * Math.PI / 180);
 export function setOrigin(lat, lng) { LAT0 = lat; LNG0 = lng; KM_LNG = 111.32 * Math.cos(lat * Math.PI / 180); }
 // 目前範圍的「總計」名稱：台南版是「台南市」；全台版在首頁是「全台」，進到縣市後是那個縣市（setCity）
-// 網站網址（浮水印、報告頁尾用）：照實際開啟的網址，換網域或搬家都不用改程式
-export const SITE_URL = typeof location === "undefined" ? "" : (location.host + location.pathname).replace(/index\.html$/, "").replace(/\/$/, "");
+// 舊版書籤仍可載入本機看屋清單，但分享、浮水印、報告一律使用新站。開發預覽保留本機網址。
+export const PUBLIC_HOME = "https://tw-homeatlas.pages.dev/";
+export const LEGACY_SITE = typeof location !== "undefined" && location.hostname.endsWith(".github.io") &&
+  location.pathname.startsWith("/housepriceanalysis/");
+export const SITE_URL = typeof location === "undefined" ? "" :
+  LEGACY_SITE || location.origin + "/" === PUBLIC_HOME ? new URL(PUBLIC_HOME).host :
+  (location.host + location.pathname).replace(/index\.html$/, "").replace(/\/$/, "");
 export let CITY = "台南市";
 export let COUNTY_NAME = "台南市";      // 搜尋其他平台、Google 地圖時加在地名前面
 export function setCity(name, county = name) { CITY = name; COUNTY_NAME = county; }

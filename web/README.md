@@ -40,19 +40,23 @@
 
 ## 查看全站流量
 
-登入 [Cloudflare Web Analytics](https://dash.cloudflare.com/?to=/:account/web-analytics)，選取 `bkhotey4.github.io`。右上角的「Last 24 hours」可改日期範圍。報表限有權限的帳號查看，網站訪客無法透過公開站點代號讀取報表。
+登入 [Cloudflare Web Analytics](https://dash.cloudflare.com/?to=/:account/web-analytics)，選取 `tw-homeatlas.pages.dev`。右上角的「Last 24 hours」可改日期範圍。報表限有權限的帳號查看，網站訪客無法透過公開站點代號讀取報表。
 
 * 「Page views」是頁面瀏覽次數。「Visits」是從外部網站或直接開啟網站的造訪次數，一次造訪可瀏覽多頁，同一個人也可能有多次造訪。
-* 「Path」可區分地圖首頁 `/housepriceanalysis/`、`/housepriceanalysis/index.html` 與近期走勢 `/housepriceanalysis/trend.html`。切換縣市、查地址和使用「依條件找房」不額外計為瀏覽。若同一主機日後也接入其他專案，請用路徑篩選本站。
+* 「Page views → Paths」可區分地圖首頁 `/` 與近期走勢 `/trend`。切換縣市、查地址和使用「依條件找房」不額外計為瀏覽。若同一主機日後也接入其他專案，請用路徑篩選本站。
 * 「Referer」可查看外部來源，「Device type」可查看手機與電腦占比。保留「Exclude Bots」篩選可減少機器人流量。離線、擋廣告工具或隱私設定可能造成少計。啟用前的流量無法補算。
 
 訪客可從地圖右上角「圖層 → 資料」取消「允許 Cloudflare 統計網站流量」，重新載入後對本瀏覽器的地圖及走勢頁生效。開啟 DNT 或 GPC 時也會停用。統計使用官方 JS，不自訂傳送門牌、預算、工作地點或看屋清單。
 
-維護時只需在 GitHub Actions 的儲存庫變數 `CF_WEB_ANALYTICS_TOKEN` 設定官方 JS 片段中 `data-cf-beacon` 的公開 `token`。請勿填入 API 金鑰或帳號代號。每次部署在上傳前由 `tools/configure_analytics.py` 填入兩個 HTML 入口。變數留空時停用，修改後需再部署。只有正式主機的指定頁面載入統計，開發預覽及自動測試不計次。
+GitHub Actions 使用兩個公開站點代號。新站使用 `ATLAS_WEB_ANALYTICS_TOKEN`，舊站使用 `CF_WEB_ANALYTICS_TOKEN`，請勿填入 API 金鑰。原站流量仍可在舊站報表查看，開發預覽及自動測試不會計次。
 
 執行 `python -m unittest discover -s tests -p test_analytics.py` 可測試設定、排除條件、停用開關，以及擋掉外部統計後的地圖與找房功能。
 
 ## 部署與預覽
+
+公開網站為 [台灣房價地圖](https://tw-homeatlas.pages.dev/)。原本的 GitHub Pages 保留舊書籤和本機資料存取，分享、浮水印及報表頁尾均指向新站。瀏覽器不會跨站同步看屋清單。在舊站選「我的看屋 → 匯出備份」，到新站同一處匯入，並妥善保存備份中的私人資料。
+
+資料排程和程式更新共用 `pages.yml`。GitHub Pages 發布完成建置的版本，Cloudflare 工作另取相同產物，設定新站代號、PWA 與問題回報轉址，推送到 `cf-site` 分支。Cloudflare Pages 專案 `tw-homeatlas` 透過 Git 整合自動發布該分支的 `site/` 目錄，不執行額外建置。工作流程會比對正式站的 `sw.js`，不需要本機電腦開機或登入 Wrangler。請在 `main` 修改原始碼，避免手動編輯產物分支。
 
 部署時，`tools/ci.sh` 將同一個版本號寫入首頁、近期走勢頁與 `sw.js`。兩個入口在開啟、恢復連線或回到頁面時檢查更新。完整下載且核對頁面版本後，尚未操作的頁面會自動重載一次。已在操作的分頁等下次開啟再套用新版。未經部署的本機預覽沒有版本號，因此不註冊離線快取。
 

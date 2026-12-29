@@ -166,32 +166,42 @@ jobs:
         if: steps.deployment.outcome == 'failure' && steps.newer.outputs.count == '0'
         uses: actions/deploy-pages@v4
   cloudflare:
-    # 同一份網站另外送一份到 Cloudflare Pages（網址 <專案名>.pages.dev）。
-    # 要在 GitHub → Settings → Secrets and variables → Actions 設好 CLOUDFLARE_API_TOKEN、CLOUDFLARE_ACCOUNT_ID 才會執行；
-    # 專案名稱用變數 CF_PAGES_PROJECT（沒設就用 twhouse）。失敗不影響 GitHub Pages。
+    # Cloudflare 原生 Git 整合只發布 cf-site 的 site/。這個分支只放已通過檢查的靜態產物。
     needs: build
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    continue-on-error: true
-    env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      PROJECT: ${{ vars.CF_PAGES_PROJECT || 'twhouse' }}
+    timeout-minutes: 15
     steps:
-      - if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
-        uses: actions/download-artifact@v4
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools
+      - uses: actions/download-artifact@v4
         with:
           name: github-pages
           path: artifact
-      - if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
-        name: 部署到 Cloudflare Pages
+      - name: 發布台灣房價地圖到 Cloudflare Pages
+        env:
+          ATLAS_WEB_ANALYTICS_TOKEN: ${{ vars.ATLAS_WEB_ANALYTICS_TOKEN }}
         run: |
-          mkdir site && tar -xf artifact/artifact.tar -C site
-          npx -y wrangler@3.114.0 pages project create "$PROJECT" --production-branch main 2>/dev/null || true   # 第一次自動建立專案；已存在就略過
-          npx -y wrangler@3.114.0 pages deploy site --project-name "$PROJECT" --branch main --commit-dirty=true
+          mkdir -p "$RUNNER_TEMP/atlas/site"
+          tar -xf artifact/artifact.tar -C "$RUNNER_TEMP/atlas/site"
+          python tools/configure_analytics.py --atlas "$RUNNER_TEMP/atlas/site"
+          bash tools/publish_atlas.sh "$RUNNER_TEMP/atlas"
+      - name: 確認新網址已上線本次版本
+        run: |
+          for n in {1..36}; do
+            if curl -fsS --max-time 8 "https://tw-homeatlas.pages.dev/sw.js?release=$GITHUB_RUN_ID-$n" -o "$RUNNER_TEMP/live-sw.js" &&
+               cmp -s "$RUNNER_TEMP/live-sw.js" "$RUNNER_TEMP/atlas/site/sw.js"; then
+              echo "https://tw-homeatlas.pages.dev/ 已更新"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::Cloudflare Pages 未提供本次版本，請檢查 cf-site 部署紀錄"
+          exit 1
   report:
     # 建置或部署失敗（例如 ci.sh 以外的步驟出錯）時也開 Issue 通知
-    needs: [build, deploy]
+    needs: [build, deploy, cloudflare]
     if: failure()
     runs-on: ubuntu-latest
     timeout-minutes: 10
