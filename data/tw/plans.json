@@ -1,6 +1,6 @@
 {
-"through": "20261225",
-"last_ok": "20261225",
+"through": "20261228",
+"last_ok": "20261228",
 "missing": [],
 "pending": [
 {
@@ -30,6 +30,38 @@
 }
 ],
 "items": [
+{
+"key": "3.15.86|A0S262401",
+"title": "多功能經貿園區特定區特貿一用地招商顧問委託專業服務案",
+"unit": "臺灣港務股份有限公司",
+"county": "E",
+"district": "",
+"stage": "招商",
+"works": false,
+"status": "招標中",
+"first": "20261228",
+"last": "20261228",
+"budget_wan": 1350.0,
+"award_wan": null,
+"winner": "",
+"url": "https://pcc-api.openfun.app/index/case/3.15.86/A0S262401/20261228/TIQ-3-71208430"
+},
+{
+"key": "3.76.44.29|C115188",
+"title": "「新竹縣茶產業文化特展─整體規劃設計及執行」委託專業服務案第一次後續擴充",
+"unit": "新竹縣政府文化局",
+"county": "J",
+"district": "",
+"stage": "可行性評估",
+"works": false,
+"status": "已決標",
+"first": "20261228",
+"last": "20261228",
+"budget_wan": 280.0,
+"award_wan": 278.6,
+"winner": "大雩文化有限公司",
+"url": "https://pcc-api.openfun.app/index/case/3.76.44.29/C115188/20261228/BDM-1-71381460"
+},
 {
 "key": "3.95.33.1|31151102",
 "title": "臺南市林茂生紀念圖書館常設展規劃設計執行",
