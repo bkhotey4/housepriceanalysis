@@ -55,6 +55,24 @@ export function saveStore() {
   try { localStorage.setItem(STORE, JSON.stringify({ settings: S.settings, watch: S.watch })); } catch (e) { toast("這個瀏覽器不允許儲存資料（可能是私密瀏覽），設定與看屋清單關掉後不會保留。"); }
 }
 
+// 接收頁在另一個分頁合併清單。已開著的地圖也補上新增的物件，避免下次存設定時蓋掉它們。
+window.addEventListener("storage", e => {
+  if (e.key !== STORE || !e.newValue || location.origin + "/" !== L.PUBLIC_HOME) return;
+  let before, after;
+  try {
+    before = JSON.parse(e.oldValue || "{}").watch || [];
+    after = JSON.parse(e.newValue).watch;
+  } catch { return; }
+  if (!Array.isArray(before) || !Array.isArray(after) || after.length <= before.length) return;
+  const known = new Set([...before, ...S.watch].map(w => w?.id));
+  const added = after.filter(w => w?.id && w.name && !known.has(w.id));
+  if (!added.length) return;
+  S.watch.push(...added);
+  if (!S.ready) return;
+  refreshPins();
+  if (S.tab === "watch" && !document.activeElement?.matches("input, textarea, select")) renderPanel();
+});
+
 // ------------------------------------------------------------------ 資料
 export const D = { roads: new Map(), roadsErr: new Set() };
 // 淹水潛勢：國家災害防救科技中心「3D 災害潛勢地圖」（官方圖資沒有開放給其他網站直接疊圖，所以用連結開啟）
@@ -188,7 +206,7 @@ export function toast(msg, ms = 4200, action = null) {
 
 // ------------------------------------------------------------------ 錯誤紀錄（存在這台裝置；「設定與圖層 → 問題回報」可以一鍵到 GitHub 回報）
 // 記在手機上，並匿名送到維護者的 Google 表單（可在設定關閉）；也可以按一下帶著內容開 GitHub Issue（需要登入 GitHub）
-const ERR_KEY = "dth_errors", APP_VER = "a115271-202612292317";
+const ERR_KEY = "dth_errors", APP_VER = "5ae815c-202612292339";
 function loadErrors() { try { return JSON.parse(localStorage.getItem(ERR_KEY) || "[]"); } catch { return []; } }
 export function logError(where, err, quiet = false) {
   const e = { t: new Date().toLocaleString("sv-SE").slice(0, 19), where, msg: String((err && err.message) || err || "").slice(0, 300),

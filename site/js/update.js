@@ -8,7 +8,17 @@
   if (legacy && location.href.startsWith(legacy) && navigator.onLine && target &&
       new URL(target).origin !== location.origin && new URLSearchParams(location.search).get("backup") !== "1") {
     document.documentElement.dataset.redirecting = "true";
-    location.replace(target + location.search + location.hash);
+    const next = target + location.search + location.hash;
+    let count = 0;
+    try {
+      if (!localStorage.getItem("dth_watch_moved_v1")) {
+        const list = JSON.parse(localStorage.getItem("dth_v1") || "{}").watch;
+        if (Array.isArray(list)) count = list.length;
+      }
+    } catch { /* 不改寫讀不到的舊資料，仍可從備份入口重試 */ }
+    if (count && window.top === window) {
+      import("./transfer.js").then(m => m.offerTransfer(count, next)).catch(() => location.replace(next));
+    } else location.replace(next);
     return;
   }
   if (!("serviceWorker" in navigator)) return;
