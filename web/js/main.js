@@ -810,9 +810,11 @@ function shareParams() {
   return p;
 }
 function shareUrl(publicLink = true) {
-  const q = shareParams().toString();
+  const params = shareParams();
+  if (!publicLink && L.LEGACY_SITE && new URLSearchParams(location.search).get("backup") === "1") params.set("backup", "1");
+  const q = params.toString();
   const base = publicLink && L.LEGACY_SITE ? L.PUBLIC_HOME : location.origin + location.pathname;
-  return base + (q ? "?" + q : "");
+  return base + (q ? "?" + q : "") + (publicLink ? "" : location.hash);
 }
 function syncUrl() {
   if (!S.ready) return;            // 啟動還原完成前不要動網址（還要讀裡面的參數）
@@ -2138,6 +2140,7 @@ export async function enterCounty(code, fly = true) {
 
 // ------------------------------------------------------------------ 啟動
 export async function main() {
+  if (document.documentElement.dataset.redirecting) return;
   loadStore();
   applyTheme();
   matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", applyTheme);
@@ -2256,6 +2259,7 @@ export async function main() {
     loadTx("data/tx.json");
   }
   applyShared(params);
+  if (params.get("backup") === "1") { openTab("watch"); sheet("half"); }
   S.ready = true; syncUrl();
   for (const button of document.querySelectorAll("#main-nav button")) button.disabled = false;
   if (params.get("find") === "1" && !params.get("q")) $("#btn-finder").click();

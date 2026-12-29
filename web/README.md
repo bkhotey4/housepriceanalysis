@@ -48,19 +48,21 @@
 
 訪客可從地圖右上角「圖層 → 資料」取消「允許 Cloudflare 統計網站流量」，重新載入後對本瀏覽器的地圖及走勢頁生效。開啟 DNT 或 GPC 時也會停用。統計使用官方 JS，不自訂傳送門牌、預算、工作地點或看屋清單。
 
-GitHub Actions 使用兩個公開站點代號。新站使用 `ATLAS_WEB_ANALYTICS_TOKEN`，舊站使用 `CF_WEB_ANALYTICS_TOKEN`，請勿填入 API 金鑰。原站流量仍可在舊站報表查看，開發預覽及自動測試不會計次。
+GitHub Actions 使用兩個公開站點代號。新站使用 `ATLAS_WEB_ANALYTICS_TOKEN`，舊站使用 `CF_WEB_ANALYTICS_TOKEN`，請勿填入 API 金鑰。自動跳轉時只有目的頁計次。原站流量仍可在舊站報表查看，開發預覽及自動測試不會計次。
 
 執行 `python -m unittest discover -s tests -p test_analytics.py` 可測試設定、排除條件、停用開關，以及擋掉外部統計後的地圖與找房功能。
 
 ## 部署與預覽
 
-公開網站為 [台灣房價地圖](https://housepricetw.pages.dev/)。原本的 GitHub Pages 保留舊書籤和本機資料存取，分享、浮水印及報表頁尾均指向新站。瀏覽器不會跨站同步看屋清單。在舊站選「我的看屋 → 匯出備份」，到新站同一處匯入，並妥善保存備份中的私人資料。
+公開網站為 [台灣房價地圖](https://housepricetw.pages.dev/)。連線時，原本的 GitHub Pages 和暫用站 `tw-homeatlas.pages.dev` 會透過 `js/update.js` 自動轉到新站首頁或近期走勢頁，保留查詢參數與網址片段。跳轉使用 `location.replace`，按上一頁可直接回到來訪前的網頁。離線時仍可使用原站已快取的內容。分享、浮水印及報表頁尾均指向新站。
+
+看屋清單只存於原裝置的瀏覽器。請在[新站的「我的看屋」](https://housepricetw.pages.dev/?backup=1)展開「從舊站移入看屋清單」，依原來使用的網址選擇備份頁，按「匯出備份」，再回新站按「匯入」。備份頁使用 `?backup=1` 暫停跳轉，分享連結不會包含這項參數。請妥善保存備份中的私人資料。
 
 資料排程和程式更新共用 `pages.yml`。GitHub Pages 發布完成建置的版本，Cloudflare 工作另取相同產物，設定新站代號、PWA 與問題回報轉址，推送到 `cf-site` 分支。Cloudflare Pages 專案 `housepricetw` 透過 Git 整合自動發布該分支的 `site/` 目錄，不執行額外建置。工作流程會比對正式站的 `sw.js`，不需要本機電腦開機或登入 Wrangler。請在 `main` 修改原始碼，避免手動編輯產物分支。
 
 部署時，`tools/ci.sh` 將同一個版本號寫入首頁、近期走勢頁與 `sw.js`。兩個入口在開啟、恢復連線或回到頁面時檢查更新。完整下載且核對頁面版本後，尚未操作的頁面會自動重載一次。已在操作的分頁等下次開啟再套用新版。未經部署的本機預覽沒有版本號，因此不註冊離線快取。
 
-執行 `python -m unittest discover -s tests -p test_web_update.py` 可用 Playwright 模擬連續發布、離線開啟和未儲存的看屋資料。
+執行 `python -m unittest discover -s tests -p test_web_update.py` 可用 Playwright 模擬連續發布、離線開啟和未儲存的看屋資料。執行 `python -m unittest discover -s tests -p test_site_redirect.py` 可測試舊網址、流量計次與清單備份入口。
 
 在自己電腦上預覽：在專案資料夾執行 `python -m http.server 8000 --directory web`，用瀏覽器開 http://localhost:8000 。
 （直接雙擊 index.html 不行，瀏覽器不允許 file:// 讀取資料檔。）
