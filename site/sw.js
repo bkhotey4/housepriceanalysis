@@ -1,11 +1,11 @@
 // 離線快取：程式檔安裝時整批放進快取（新版本靠 sw.js 本身改變來安裝，不在背景一個一個換，免得新舊模組混用）；
 // 資料檔先抓網路，8 秒沒回應或抓不到就用快取；逐筆成交（tx.json）檔案大，慢網路常超過 8 秒，
 // 只有真的抓不到才用快取（不然會配到上一版，和新的統計數字對不起來）。
-const VERSION = "v16-16140b2-202612292226";      // tools/ci.sh 會在兩個 HTML 入口及此處寫入相同的發布版本
+const VERSION = "v16-5607434-202612292231";      // tools/ci.sh 會在兩個 HTML 入口及此處寫入相同的發布版本
 const SHELL_CACHE = "shell-" + VERSION;
 const DATA = "data-v1", TX_KEEP = 6;      // 逐筆成交只留最近看過的 6 個縣市，免得手機空間一直被吃掉
 // Cloudflare Pages 會將 /trend.html 轉到 /trend。直接快取最終頁，避免離線開啟時依賴重導。
-const cleanPaths = location.hostname === "tw-homeatlas.pages.dev";
+const cleanPaths = ["housepricetw.pages.dev", "tw-homeatlas.pages.dev"].includes(location.hostname);
 const ENTRIES = cleanPaths ? ["./", "trend"] : ["./", "index.html", "trend.html"];
 const SHELL = [...ENTRIES, "css/app.css", "js/update.js", "js/analytics.js", "js/main.js", "js/logic.js", "js/finder.js", "js/view3d.js", "js/report.js",
                "js/search.js", "js/poi.js", "js/finance.js", "js/watch.js", "js/area.js", "js/compare.js", "js/value.js", "js/fit.js", "js/land.js", "js/shops.js", "js/plans.js", "js/trend.js", "manifest.webmanifest", "img/icon-192.png", "img/icon-32.png"];

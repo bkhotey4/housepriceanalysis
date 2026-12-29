@@ -3,7 +3,7 @@
   const token = document.currentScript?.dataset.site;
   const host = document.currentScript?.dataset.host;
   if (!/^[0-9a-f]{32}$/.test(token) || !host || location.origin !== "https://" + host) return;
-  const entry = host === "tw-homeatlas.pages.dev" ? /^\/(?:index\.html|trend(?:\.html)?)?$/ :
+  const entry = host === "housepricetw.pages.dev" ? /^\/(?:index\.html|trend(?:\.html)?)?$/ :
     /^\/housepriceanalysis\/(?:index\.html|trend\.html)?$/;
   if (!entry.test(location.pathname)) return;
   if (navigator.doNotTrack === "1" || navigator.globalPrivacyControl || navigator.webdriver) return;
