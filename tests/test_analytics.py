@@ -26,6 +26,7 @@ def entries(path):
 
 class AnalyticsBuildTest(unittest.TestCase):
     def test_new_site_is_separate(self):
+        self.assertEqual(ATLAS_HOST, "housepricetw.pages.dev")
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp)
             entries(path)

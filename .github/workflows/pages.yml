@@ -190,9 +190,9 @@ jobs:
       - name: 確認新網址已上線本次版本
         run: |
           for n in {1..36}; do
-            if curl -fsS --max-time 8 "https://tw-homeatlas.pages.dev/sw.js?release=$GITHUB_RUN_ID-$n" -o "$RUNNER_TEMP/live-sw.js" &&
+            if curl -fsS --max-time 8 "https://housepricetw.pages.dev/sw.js?release=$GITHUB_RUN_ID-$n" -o "$RUNNER_TEMP/live-sw.js" &&
                cmp -s "$RUNNER_TEMP/live-sw.js" "$RUNNER_TEMP/atlas/site/sw.js"; then
-              echo "https://tw-homeatlas.pages.dev/ 已更新"
+              echo "https://housepricetw.pages.dev/ 已更新"
               exit 0
             fi
             sleep 10

@@ -7,7 +7,7 @@ from pathlib import Path
 
 
 GITHUB_HOST = "bkhotey4.github.io"
-ATLAS_HOST = "tw-homeatlas.pages.dev"
+ATLAS_HOST = "housepricetw.pages.dev"
 ISSUES = "https://github.com/bkhotey4/housepriceanalysis/issues/new"
 
 

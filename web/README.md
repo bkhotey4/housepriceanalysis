@@ -40,7 +40,7 @@
 
 ## 查看全站流量
 
-登入 [Cloudflare Web Analytics](https://dash.cloudflare.com/?to=/:account/web-analytics)，選取 `tw-homeatlas.pages.dev`。右上角的「Last 24 hours」可改日期範圍。報表限有權限的帳號查看，網站訪客無法透過公開站點代號讀取報表。
+登入 [Cloudflare Web Analytics](https://dash.cloudflare.com/?to=/:account/web-analytics)，選取 `housepricetw.pages.dev`。右上角的「Last 24 hours」可改日期範圍。報表限有權限的帳號查看，網站訪客無法透過公開站點代號讀取報表。
 
 * 「Page views」是頁面瀏覽次數。「Visits」是從外部網站或直接開啟網站的造訪次數，一次造訪可瀏覽多頁，同一個人也可能有多次造訪。
 * 「Page views → Paths」可區分地圖首頁 `/` 與近期走勢 `/trend`。切換縣市、查地址和使用「依條件找房」不額外計為瀏覽。若同一主機日後也接入其他專案，請用路徑篩選本站。
@@ -54,9 +54,9 @@ GitHub Actions 使用兩個公開站點代號。新站使用 `ATLAS_WEB_ANALYTIC
 
 ## 部署與預覽
 
-公開網站為 [台灣房價地圖](https://tw-homeatlas.pages.dev/)。原本的 GitHub Pages 保留舊書籤和本機資料存取，分享、浮水印及報表頁尾均指向新站。瀏覽器不會跨站同步看屋清單。在舊站選「我的看屋 → 匯出備份」，到新站同一處匯入，並妥善保存備份中的私人資料。
+公開網站為 [台灣房價地圖](https://housepricetw.pages.dev/)。原本的 GitHub Pages 保留舊書籤和本機資料存取，分享、浮水印及報表頁尾均指向新站。瀏覽器不會跨站同步看屋清單。在舊站選「我的看屋 → 匯出備份」，到新站同一處匯入，並妥善保存備份中的私人資料。
 
-資料排程和程式更新共用 `pages.yml`。GitHub Pages 發布完成建置的版本，Cloudflare 工作另取相同產物，設定新站代號、PWA 與問題回報轉址，推送到 `cf-site` 分支。Cloudflare Pages 專案 `tw-homeatlas` 透過 Git 整合自動發布該分支的 `site/` 目錄，不執行額外建置。工作流程會比對正式站的 `sw.js`，不需要本機電腦開機或登入 Wrangler。請在 `main` 修改原始碼，避免手動編輯產物分支。
+資料排程和程式更新共用 `pages.yml`。GitHub Pages 發布完成建置的版本，Cloudflare 工作另取相同產物，設定新站代號、PWA 與問題回報轉址，推送到 `cf-site` 分支。Cloudflare Pages 專案 `housepricetw` 透過 Git 整合自動發布該分支的 `site/` 目錄，不執行額外建置。工作流程會比對正式站的 `sw.js`，不需要本機電腦開機或登入 Wrangler。請在 `main` 修改原始碼，避免手動編輯產物分支。
 
 部署時，`tools/ci.sh` 將同一個版本號寫入首頁、近期走勢頁與 `sw.js`。兩個入口在開啟、恢復連線或回到頁面時檢查更新。完整下載且核對頁面版本後，尚未操作的頁面會自動重載一次。已在操作的分頁等下次開啟再套用新版。未經部署的本機預覽沒有版本號，因此不註冊離線快取。
 
