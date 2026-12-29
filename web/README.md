@@ -38,6 +38,20 @@
 
 重建指定歷史版本時，依 `sources.json` 的 `data` 下載原始檔至網站目錄外，存成 `file` 指定的檔名，執行 `python tools/build_house_numbers.py 原始檔目錄` 或指定縣市，例如 `python tools/build_house_numbers.py 原始檔目錄 A B`。原始檔的 SHA-256 必須與該版紀錄一致。
 
+## 查看全站流量
+
+登入 [Cloudflare Web Analytics](https://dash.cloudflare.com/?to=/:account/web-analytics)，選取 `bkhotey4.github.io`。右上角的「Last 24 hours」可改日期範圍。報表限有權限的帳號查看，網站訪客無法透過公開站點代號讀取報表。
+
+* 「Page views」是頁面瀏覽次數。「Visits」是從外部網站或直接開啟網站的造訪次數，一次造訪可瀏覽多頁，同一個人也可能有多次造訪。
+* 「Path」可區分地圖首頁 `/housepriceanalysis/`、`/housepriceanalysis/index.html` 與近期走勢 `/housepriceanalysis/trend.html`。切換縣市、查地址和使用「依條件找房」不額外計為瀏覽。若同一主機日後也接入其他專案，請用路徑篩選本站。
+* 「Referer」可查看外部來源，「Device type」可查看手機與電腦占比。保留「Exclude Bots」篩選可減少機器人流量。離線、擋廣告工具或隱私設定可能造成少計。啟用前的流量無法補算。
+
+訪客可從地圖右上角「圖層 → 資料」取消「允許 Cloudflare 統計網站流量」，重新載入後對本瀏覽器的地圖及走勢頁生效。開啟 DNT 或 GPC 時也會停用。統計使用官方 JS，不自訂傳送門牌、預算、工作地點或看屋清單。
+
+維護時只需在 GitHub Actions 的儲存庫變數 `CF_WEB_ANALYTICS_TOKEN` 設定官方 JS 片段中 `data-cf-beacon` 的公開 `token`。請勿填入 API 金鑰或帳號代號。每次部署在上傳前由 `tools/configure_analytics.py` 填入兩個 HTML 入口。變數留空時停用，修改後需再部署。只有正式主機的指定頁面載入統計，開發預覽及自動測試不計次。
+
+執行 `python -m unittest discover -s tests -p test_analytics.py` 可測試設定、排除條件、停用開關，以及擋掉外部統計後的地圖與找房功能。
+
 ## 部署與預覽
 
 部署時，`tools/ci.sh` 將同一個版本號寫入首頁、近期走勢頁與 `sw.js`。兩個入口在開啟、恢復連線或回到頁面時檢查更新。完整下載且核對頁面版本後，尚未操作的頁面會自動重載一次。已在操作的分頁等下次開啟再套用新版。未經部署的本機預覽沒有版本號，因此不註冊離線快取。

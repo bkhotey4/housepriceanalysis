@@ -1435,6 +1435,9 @@ function renderMenu() {
     <div class="row"><span>通勤上限</span><input type="text" inputmode="numeric" data-set="commuteMin" value="${esc(s.commuteMin)}"> <span>分鐘（${modeName()}）</span></div>
     <p class="muted">不符合預算或通勤範圍的行政區，柱子會縮成灰色小方塊。</p>
     <h3>資料</h3>
+    ${document.querySelector('script[src="js/analytics.js"]')?.dataset.site ? `
+    <label class="chk"><input type="checkbox" data-set="analytics"${s.analytics !== false ? " checked" : ""}> 允許 Cloudflare 統計網站流量</label>
+    <p class="muted">統計地圖及走勢頁的瀏覽量、來源與載入速度。下次開啟或重新整理生效。瀏覽器開啟「不要追蹤」或全球隱私控制時會自動停用。</p>` : ""}
     <details class="more" id="address-updates"><summary>全台門牌更新紀錄</summary>
       <div aria-live="polite">讀取門牌更新紀錄中…</div></details>
     <p class="muted">${esc(D.meta.describe)}；成交 ${L.fmtNum(D.meta.tx_count)} 筆；整理於 ${esc(D.meta.built)}。<br>

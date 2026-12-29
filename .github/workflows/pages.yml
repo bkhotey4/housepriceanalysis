@@ -115,6 +115,10 @@ jobs:
           path: diag
           if-no-files-found: ignore
           retention-days: 30
+      - name: 設定 Cloudflare Web Analytics 公開站點代號
+        env:
+          CF_WEB_ANALYTICS_TOKEN: ${{ vars.CF_WEB_ANALYTICS_TOKEN }}
+        run: python tools/configure_analytics.py
       # 先上傳這次產生的網站，再做下面的 git pull／push：pull 遇到衝突時，衝突標記不會跟著部署出去
       - uses: actions/upload-pages-artifact@v3
         with:

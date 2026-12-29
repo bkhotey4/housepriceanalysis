@@ -1,0 +1,137 @@
+"""Cloudflare Web Analytics 整合。只使用假站點代號與本機資源，不寫入正式統計。"""
+import shutil
+import tempfile
+import unittest
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from tools.configure_analytics import configure
+
+try:
+    from playwright.sync_api import sync_playwright
+except ImportError:
+    sync_playwright = None
+
+WEB = Path(__file__).resolve().parents[1] / "web"
+BASE = "https://bkhotey4.github.io/housepriceanalysis/"
+BEACON = "https://static.cloudflareinsights.com/beacon.min.js"
+TOKEN = "0123456789abcdef" * 2
+
+
+def entries(path):
+    for name in ("index.html", "trend.html"):
+        shutil.copyfile(WEB / name, path / name)
+
+
+class AnalyticsBuildTest(unittest.TestCase):
+    def test_no_key_or_bad_key(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp)
+            entries(path)
+            configure(path, "")
+            for name in ("index.html", "trend.html"):
+                self.assertEqual((path / name).read_bytes(), (WEB / name).read_bytes())
+            with self.assertRaises(ValueError):
+                configure(path, 'invalid"><script>')
+            (path / "trend.html").write_text("no tag", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                configure(path, TOKEN)
+            self.assertNotIn(TOKEN, (path / "index.html").read_text(encoding="utf-8"))
+
+
+@unittest.skipIf(sync_playwright is None, "沒有安裝 playwright")
+class AnalyticsWebTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.pw = sync_playwright().start()
+        cls.browser = cls.pw.chromium.launch()
+        cls.temp = tempfile.TemporaryDirectory()
+        cls.web = Path(cls.temp.name)
+        entries(cls.web)
+        configure(cls.web, TOKEN)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.browser.close()
+        cls.pw.stop()
+        cls.temp.cleanup()
+
+    def setUp(self):
+        self.beacons = []
+        self.errors = []
+        self.context = self.browser.new_context(service_workers="block")
+        self.addCleanup(self.context.close)
+        self.context.route("**/*", self.intercept)
+        self.page = self.context.new_page()
+        self.page.set_default_timeout(10000)
+        self.page.on("pageerror", lambda exc: self.errors.append(str(exc)))
+
+    def intercept(self, route):
+        req = route.request
+        if req.url == BEACON:
+            self.beacons.append(req.all_headers().get("referer"))
+            return route.abort()
+        url = urlsplit(req.url)
+        if url.hostname not in ("bkhotey4.github.io", "localhost") or not url.path.startswith("/housepriceanalysis/"):
+            return route.abort()
+        name = url.path.removeprefix("/housepriceanalysis/") or "index.html"
+        if name in ("index.html", "trend.html"):
+            return route.fulfill(path=self.web / name)
+        if name == "js/analytics.js" or self.run_app:
+            path = (WEB / name).resolve()
+            if path.is_relative_to(WEB) and path.is_file():
+                return route.fulfill(path=path)
+        route.abort()
+
+    run_app = False
+
+    def test_both_pages_only_once(self):
+        pg = self.page
+        pg.add_init_script("Object.defineProperty(navigator,'webdriver',{value:false})")
+        for path in ("", "index.html", "trend.html"):
+            pg.goto(BASE + path + "?q=TEST_ADDRESS&work=OFFICE#TEST")
+            self.assertEqual(pg.eval_on_selector("script[data-cf-beacon]", "s=>JSON.parse(s.dataset.cfBeacon)"),
+                             {"token": TOKEN, "spa": False})
+            pg.evaluate("""() => {
+              history.replaceState(null,'','?find=1');
+              const again = document.createElement('script');
+              again.src='js/analytics.js';
+              again.dataset.site = document.querySelector('[data-site]').dataset.site;
+              document.head.append(again);
+              return new Promise(resolve => again.onload = () => resolve(true));
+            }""")
+            self.assertEqual(pg.locator("script[data-cf-beacon]").count(), 1)
+        self.assertEqual(self.beacons, ["https://bkhotey4.github.io/"] * 3)
+
+    def test_skip_preview_automation_opt_out_and_privacy_signals(self):
+        pg = self.page
+        pg.goto(BASE)
+        pg.add_init_script("Object.defineProperty(navigator,'webdriver',{value:false})")
+        pg.goto(BASE.replace("https://bkhotey4.github.io", "https://localhost"))
+        pg.goto(BASE.replace("https:", "http:"))
+        pg.add_init_script("""if (location.search === '?dnt') Object.defineProperty(navigator,'doNotTrack',{value:'1'});
+          if (location.search === '?gpc') Object.defineProperty(navigator,'globalPrivacyControl',{value:true});
+          if (location.search === '?off') localStorage.setItem('dth_v1',JSON.stringify({settings:{analytics:false}}));""")
+        for suffix in ("?dnt", "?gpc", "?off", "trend.html"):
+            pg.goto(BASE + suffix)
+            self.assertEqual(pg.locator("script[data-cf-beacon]").count(), 0)
+        self.assertFalse(self.beacons)
+
+    @unittest.skipUnless((WEB / "data/tw/index.json").exists(), "需要全台網頁版資料")
+    def test_map_finder_and_settings_when_beacon_blocked(self):
+        self.run_app = True
+        pg = self.page
+        pg.add_init_script("Object.defineProperty(navigator,'webdriver',{value:false})")
+        pg.goto(BASE)
+        pg.wait_for_selector("#boot", state="hidden")
+        self.assertTrue(pg.is_visible("canvas#map"))
+        pg.click("#btn-finder")
+        pg.wait_for_selector("#finder[open]")
+        pg.click("#find-close")
+        pg.click("#btn-menu")
+        pg.uncheck('#menu [data-set="analytics"]')
+        self.assertFalse(pg.evaluate("JSON.parse(localStorage.dth_v1).settings.analytics"))
+        pg.goto(BASE + "trend.html")
+        self.assertFalse(pg.locator("script[data-cf-beacon]").count())
+        self.assertEqual(len(self.beacons), 1)
+        self.assertFalse(self.errors)

@@ -62,3 +62,4 @@ logs/ci/steps.tsv
 web/data/status.json
 web/data/tw/transit.json
 web/data/tw/transit_report.json
+.wrangler/
