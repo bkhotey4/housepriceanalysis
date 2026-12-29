@@ -247,11 +247,6 @@ async function flushAutoReport() {
 window.addEventListener("online", () => setTimeout(flushAutoReport, 2000));
 window.addEventListener("error", ev => logError("頁面錯誤", ev.error || ev.message));
 window.addEventListener("unhandledrejection", ev => logError("非同步錯誤", ev.reason));
-function repoInfo() {
-  // 網址是 <帳號>.github.io/<專案>/ 就回報到那個專案；其他網址（本機測試）用預設
-  const m = location.hostname.match(/^([^.]+)\.github\.io$/), path = location.pathname.split("/").filter(Boolean)[0];
-  return m && path ? `${m[1]}/${path}` : "bkhotey4/housepriceanalysis";
-}
 // 回報用的網址：只留縣市、區、分頁、房型，不含搜尋過的地址（q）等個人資料
 function safeUrl() {
   const p = new URLSearchParams(location.search), keep = new URLSearchParams();
@@ -268,7 +263,8 @@ function errorReport() {
 function reportOnGitHub() {
   let body = errorReport();
   if (body.length > 6000) body = body.slice(0, 6000) + "\n…（太長，已截斷）";
-  const url = `https://github.com/${repoInfo()}/issues/new?labels=${encodeURIComponent("使用者回報")}&title=${encodeURIComponent("問題回報：" + ((loadErrors().slice(-1)[0] || {}).where || "網頁"))}&body=${encodeURIComponent(body)}`;
+  const tracker = document.querySelector('meta[name="issue-tracker"]').content;
+  const url = `${tracker}?labels=${encodeURIComponent("使用者回報")}&title=${encodeURIComponent("問題回報：" + ((loadErrors().slice(-1)[0] || {}).where || "網頁"))}&body=${encodeURIComponent(body)}`;
   window.open(url, "_blank", "noopener");
 }
 
@@ -822,10 +818,14 @@ function shareParams() {
   if (S.tab === "cmp" && cmpList().length) p.set("cmp", cmpList().map(x => `${x.code}:${x.name}`).join(","));
   return p;
 }
-function shareUrl() { const q = shareParams().toString(); return location.origin + location.pathname + (q ? "?" + q : ""); }
+function shareUrl(publicLink = true) {
+  const q = shareParams().toString();
+  const base = publicLink && L.LEGACY_SITE ? L.PUBLIC_HOME : location.origin + location.pathname;
+  return base + (q ? "?" + q : "");
+}
 function syncUrl() {
   if (!S.ready) return;            // 啟動還原完成前不要動網址（還要讀裡面的參數）
-  try { const u = shareUrl(); if (u !== location.href) history.replaceState(null, "", u); } catch { /* file:// 等情況 */ }
+  try { const u = shareUrl(false); if (u !== location.href) history.replaceState(null, "", u); } catch { /* file:// 等情況 */ }
 }
 async function shareNow() {
   const url = shareUrl(), name = S.addr ? `${S.addr.district}${L.describe(S.addr).replace(/ /g, "")}` : S.current;
@@ -1432,7 +1432,7 @@ function renderMenu() {
     <p class="muted">淹水潛勢：官方圖資沒有開放疊圖，請到 <a target="_blank" rel="noopener" href="${FLOOD_URL}">國家災害防救科技中心 3D 災害潛勢地圖</a> 查詢（各區「概況」也有「淹水潛勢」按鈕）。</p>${chk("hires", "放大時載入高解析衛星影像（較耗流量）")}
     ${chk("lines", "捷運、輕軌、高鐵（營運中與規劃）")}${chk("markers", "開發案與情資（菱形）")}${chk("landmarks", "知名地標 3D")}${chk("projects", "重大建設 3D")}${chk("schools", "🎓 明星學區與額滿學校")}${chk("roads", "路段房價（選了行政區才畫）")}${chk("labels", "名稱標籤")}
     <h3>柱子顏色</h3><div class="row"><select data-set="color"><option value="price"${s.color === "price" ? " selected" : ""}>價格高低</option><option value="trend"${s.color === "trend" ? " selected" : ""}>近一季漲跌</option><option value="yield"${s.color === "yield" ? " selected" : ""}>毛租金投報率</option><option value="fit"${s.color === "fit" ? " selected" : ""}>符合我的條件（選區）</option><option value="heat"${s.color === "heat" ? " selected" : ""}>市場冷熱（量＋價）</option><option value="pop"${s.color === "pop" ? " selected" : ""}>近 5 年人口增減</option></select></div>
-    <div class="row">${D.tw ? `<a class="btn" href="trend.html" style="text-decoration:none;color:inherit">📈 近期走勢：各縣市每季比較</a>` : ""}<button type="button" class="btn" data-act="share">🔗 分享目前的畫面</button>${isStandalone() ? "" : `<button type="button" class="btn" data-act="install">📲 安裝成 App</button>`}</div>
+    <div class="row">${D.tw ? `<a class="btn" href="${location.origin + "/" === L.PUBLIC_HOME ? "trend" : "trend.html"}" style="text-decoration:none;color:inherit">📈 近期走勢：各縣市每季比較</a>` : ""}<button type="button" class="btn" data-act="share">🔗 分享目前的畫面</button>${isStandalone() ? "" : `<button type="button" class="btn" data-act="install">📲 安裝成 App</button>`}</div>
     <h3>外觀</h3><div class="row"><select data-set="theme" aria-label="外觀">${[["", "跟著系統"], ["light", "淺色"], ["dark", "深色"]].map(([v, t]) => `<option value="${v}"${(s.theme || "") === v ? " selected" : ""}>${t}</option>`).join("")}</select></div>
     <h3>篩選</h3>
     <div class="row"><span>總價預算</span><input type="text" inputmode="decimal" data-set="budget" value="${esc(s.budget)}" placeholder="萬，例 1500"></div>

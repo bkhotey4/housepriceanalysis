@@ -59,11 +59,11 @@ function mapTab(localStorage) {
     },
   };
 }
-function page(storage, {path='/housepriceanalysis/', origin='https://bkhotey4.github.io', token=TOKEN, nav={}, duplicate=false} = {}) {
+function page(storage, {path='/housepriceanalysis/', origin='https://bkhotey4.github.io', host='bkhotey4.github.io', token=TOKEN, nav={}, duplicate=false} = {}) {
   const appends = [];
   vm.runInNewContext(loader, {
     document: {
-      currentScript:{dataset:{site:token}},
+      currentScript:{dataset:{site:token,host}},
       querySelector: () => duplicate ? {} : null,
       createElement: () => ({dataset:{}}),
       head:{append: s => appends.push(s)},
@@ -156,4 +156,36 @@ test('ordinary page loads one script with existing payload and referrer policy',
   assert.equal(scripts[0].src,'https://static.cloudflareinsights.com/beacon.min.js');
   assert.equal(scripts[0].referrerPolicy,'strict-origin');
   assert.deepEqual(JSON.parse(scripts[0].dataset.cfBeacon),{token:TOKEN,spa:false});
+});
+
+const NEW_HOST = 'housepricetw.pages.dev';
+const atlas = (path='/', extra={}) => ({origin:'https://' + NEW_HOST, host:NEW_HOST, path, ...extra});
+test('new Cloudflare marker allows home and both trend routes, not unrelated paths', () => {
+  const st = storage();
+  for (const path of ['/', '/index.html', '/trend', '/trend.html']) {
+    assert.equal(page(st, atlas(path)).length, 1);
+  }
+  for (const opts of [
+    atlas('/other'), atlas('/housepriceanalysis/'), atlas('/',{host:'bkhotey4.github.io'}),
+    atlas('/',{origin:'https://tw-homeatlas.pages.dev'}), atlas('/',{host:''}),
+    atlas('/',{origin:'http://' + NEW_HOST}),
+  ]) assert.equal(page(st, opts).length, 0);
+  assert.equal(page(st, {path:'/housepriceanalysis/trend'}).length, 0);
+});
+
+test('new site also protects a same-origin opt-out from stale settings; old site is separate', () => {
+  const newStorage = storage(), oldStorage = storage();
+  const a = mapTab(newStorage), b = mapTab(newStorage);
+  a.toggle('analytics', false);
+  b.toggle('town', false);
+  for (const path of ['/', '/trend', '/trend.html']) {
+    assert.equal(page(newStorage, atlas(path)).length, 0);
+  }
+  assert.equal(b.analyticsChecked(), false);
+  assert.equal(page(oldStorage).length, 1);
+  assert.equal(oldStorage.getItem(KEY), null);
+  b.toggle('analytics', true);
+  assert.equal(page(newStorage, atlas('/trend')).length, 1);
+  assert.equal(page(newStorage, atlas('/trend', {nav:{globalPrivacyControl:true}})).length, 0);
+  assert.equal(page(newStorage, atlas('/', {nav:{doNotTrack:'1'}})).length, 0);
 });

@@ -1,6 +1,6 @@
 # 全台房價分析
 
-* 網站：https://bkhotey4.github.io/housepriceanalysis/
+* 網站：https://housepricetw.pages.dev/
 * 程式：https://github.com/bkhotey4/housepriceanalysis
 
 ## 新電腦直接執行

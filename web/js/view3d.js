@@ -3,7 +3,7 @@
 // 滑鼠：左鍵拖曳平移、右鍵（或 Shift）拖曳旋轉、滾輪對著游標縮放。
 import { toXY, toLatLng, LAT0, LNG0, KM_LAT, KM_LNG, SITE_URL } from "./logic.js";
 
-export const WATERMARK = "全台房價即時動態分析" + (SITE_URL ? "｜" + SITE_URL : "");
+export const WATERMARK = "台灣房價地圖" + (SITE_URL ? "｜" + SITE_URL : "");
 const INK = "#1f2328", MUTED = "#5b6168", BG = "#e9edf1";
 const MIN_ZOOM = 3, MAX_ZOOM = 2600;
 const TILE_URL = "https://wmts.nlsc.gov.tw/wmts/PHOTO2/default/GoogleMapsCompatible/{z}/{y}/{x}";

@@ -1,8 +1,11 @@
 // 地圖和走勢頁各載入一次。站點代號由 Pages 部署時填入，本機及其他站台不送資料。
 (() => {
   const token = document.currentScript?.dataset.site;
-  if (!/^[0-9a-f]{32}$/.test(token) || location.origin !== "https://bkhotey4.github.io" ||
-      !/^\/housepriceanalysis\/(?:index\.html|trend\.html)?$/.test(location.pathname)) return;
+  const host = document.currentScript?.dataset.host;
+  if (!/^[0-9a-f]{32}$/.test(token) || !host || location.origin !== "https://" + host) return;
+  const entry = host === "housepricetw.pages.dev" ? /^\/(?:index\.html|trend(?:\.html)?)?$/ :
+    /^\/housepriceanalysis\/(?:index\.html|trend\.html)?$/;
+  if (!entry.test(location.pathname)) return;
   if (navigator.doNotTrack === "1" || navigator.globalPrivacyControl || navigator.webdriver) return;
   try {
     // 與地圖選單共用獨立偏好；舊版設定只在尚未明確選擇時採用。

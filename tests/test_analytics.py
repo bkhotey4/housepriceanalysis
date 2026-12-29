@@ -1,11 +1,12 @@
 """Cloudflare Web Analytics 整合。只使用假站點代號與本機資源，不寫入正式統計。"""
 import shutil
+import json
 import tempfile
 import unittest
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from tools.configure_analytics import configure
+from tools.configure_analytics import ATLAS_HOST, configure, prepare_atlas
 
 try:
     from playwright.sync_api import sync_playwright
@@ -24,6 +25,26 @@ def entries(path):
 
 
 class AnalyticsBuildTest(unittest.TestCase):
+    def test_new_site_is_separate(self):
+        self.assertEqual(ATLAS_HOST, "housepricetw.pages.dev")
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp)
+            entries(path)
+            configure(path, TOKEN)
+            shutil.copyfile(WEB / "manifest.webmanifest", path / "manifest.webmanifest")
+            (path / "data").mkdir()
+            (path / "data/status.json").write_text('{"ok":true,"run_url":"https://github.com/"}', encoding="utf-8")
+            prepare_atlas(path, "c" * 32)
+            for name in ("index.html", "trend.html"):
+                html = (path / name).read_text(encoding="utf-8")
+                self.assertIn(f'data-host="{ATLAS_HOST}"', html)
+                self.assertIn('data-site="' + "c" * 32 + '"', html)
+                self.assertNotIn(TOKEN, html)
+                self.assertNotIn("bkhotey4", html)
+            self.assertEqual(json.loads((path / "manifest.webmanifest").read_text(encoding="utf-8"))["id"], "/")
+            self.assertEqual(json.loads((path / "data/status.json").read_text(encoding="utf-8")), {"ok": True})
+            self.assertIn("issues/new 302", (path / "_redirects").read_text(encoding="utf-8"))
+
     def test_no_key_or_bad_key(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp)
@@ -97,11 +118,38 @@ class AnalyticsWebTest(unittest.TestCase):
               const again = document.createElement('script');
               again.src='js/analytics.js';
               again.dataset.site = document.querySelector('[data-site]').dataset.site;
+              again.dataset.host = document.querySelector('[data-site]').dataset.host;
               document.head.append(again);
               return new Promise(resolve => again.onload = () => resolve(true));
             }""")
             self.assertEqual(pg.locator("script[data-cf-beacon]").count(), 1)
         self.assertEqual(self.beacons, ["https://bkhotey4.github.io/"] * 3)
+
+    def test_cloudflare_clean_urls(self):
+        pg = self.page
+        pg.add_init_script("Object.defineProperty(navigator,'webdriver',{value:false})")
+        def serve(route):
+            path = urlsplit(route.request.url).path
+            if path == "/js/analytics.js":
+                return route.fulfill(path=WEB / "js/analytics.js")
+            route.fulfill(content_type="text/html", body=(
+                f'<script defer src="/js/analytics.js" data-site="{TOKEN}" data-host="{ATLAS_HOST}"></script>'))
+        self.context.route(f"https://{ATLAS_HOST}/**", serve)
+        for path in ("/", "/trend", "/trend.html", "/other"):
+            pg.goto(f"https://{ATLAS_HOST}{path}?q=test")
+            self.assertEqual(pg.locator("script[data-cf-beacon]").count(), int(path != "/other"))
+        self.assertEqual(self.beacons, [f"https://{ATLAS_HOST}/"] * 3)
+        pg.evaluate("localStorage.setItem('housepriceanalysis.analytics','off')")
+        for path in ("/", "/trend", "/trend.html"):
+            pg.goto(f"https://{ATLAS_HOST}{path}")
+            self.assertFalse(pg.locator("script[data-cf-beacon]").count())
+        # The old site's storage is separate from the new canonical origin.
+        pg.goto(BASE)
+        self.assertEqual(pg.locator("script[data-cf-beacon]").count(), 1)
+        pg.goto(f"https://{ATLAS_HOST}/")
+        pg.evaluate("localStorage.setItem('housepriceanalysis.analytics','on')")
+        pg.reload()
+        self.assertEqual(pg.locator("script[data-cf-beacon]").count(), 1)
 
     def test_skip_preview_automation_opt_out_and_privacy_signals(self):
         pg = self.page
@@ -125,6 +173,8 @@ class AnalyticsWebTest(unittest.TestCase):
         pg.goto(BASE)
         pg.wait_for_selector("#boot", state="hidden")
         self.assertTrue(pg.is_visible("canvas#map"))
+        self.assertEqual(pg.evaluate("__app.shareUrl()"), f"https://{ATLAS_HOST}/")
+        self.assertIn(ATLAS_HOST, pg.evaluate("import('./js/view3d.js').then(m => m.WATERMARK)"))
         pg.click("#btn-finder")
         pg.wait_for_selector("#finder[open]")
         pg.click("#find-close")
