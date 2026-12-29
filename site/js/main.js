@@ -188,7 +188,7 @@ export function toast(msg, ms = 4200, action = null) {
 
 // ------------------------------------------------------------------ 錯誤紀錄（存在這台裝置；「設定與圖層 → 問題回報」可以一鍵到 GitHub 回報）
 // 記在手機上，並匿名送到維護者的 Google 表單（可在設定關閉）；也可以按一下帶著內容開 GitHub Issue（需要登入 GitHub）
-const ERR_KEY = "dth_errors", APP_VER = "5607434-202612292236";
+const ERR_KEY = "dth_errors", APP_VER = "a115271-202612292317";
 function loadErrors() { try { return JSON.parse(localStorage.getItem(ERR_KEY) || "[]"); } catch { return []; } }
 export function logError(where, err, quiet = false) {
   const e = { t: new Date().toLocaleString("sv-SE").slice(0, 19), where, msg: String((err && err.message) || err || "").slice(0, 300),
@@ -810,9 +810,11 @@ function shareParams() {
   return p;
 }
 function shareUrl(publicLink = true) {
-  const q = shareParams().toString();
+  const params = shareParams();
+  if (!publicLink && L.LEGACY_SITE && new URLSearchParams(location.search).get("backup") === "1") params.set("backup", "1");
+  const q = params.toString();
   const base = publicLink && L.LEGACY_SITE ? L.PUBLIC_HOME : location.origin + location.pathname;
-  return base + (q ? "?" + q : "");
+  return base + (q ? "?" + q : "") + (publicLink ? "" : location.hash);
 }
 function syncUrl() {
   if (!S.ready) return;            // 啟動還原完成前不要動網址（還要讀裡面的參數）
@@ -2138,6 +2140,7 @@ export async function enterCounty(code, fly = true) {
 
 // ------------------------------------------------------------------ 啟動
 export async function main() {
+  if (document.documentElement.dataset.redirecting) return;
   loadStore();
   applyTheme();
   matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", applyTheme);
@@ -2256,6 +2259,7 @@ export async function main() {
     loadTx("data/tx.json");
   }
   applyShared(params);
+  if (params.get("backup") === "1") { openTab("watch"); sheet("half"); }
   S.ready = true; syncUrl();
   for (const button of document.querySelectorAll("#main-nav button")) button.disabled = false;
   if (params.get("find") === "1" && !params.get("q")) $("#btn-finder").click();
