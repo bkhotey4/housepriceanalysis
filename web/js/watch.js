@@ -108,7 +108,10 @@ export function tabWatch() {
   if (L.LEGACY_SITE && new URLSearchParams(location.search).get("backup") === "1") {
     h = `<p class="note">這是舊站的看屋清單。請先按「匯出備份」，再到<a href="${L.PUBLIC_HOME}?backup=1">新站的「我的看屋」</a>按「匯入」，選取剛下載的檔案。</p>`;
   } else if (location.origin + "/" === L.PUBLIC_HOME) {
-    h = `<details class="more"><summary>從舊站移入看屋清單</summary><p>請在原本的裝置和瀏覽器開啟<a href="/old-backup" target="_blank" rel="noopener noreferrer">舊站備份頁</a>，按「匯出備份」，再回到這裡按「匯入」。如果曾使用暫用網址，請開啟<a href="https://tw-homeatlas.pages.dev/?backup=1" target="_blank" rel="noopener noreferrer">暫用站備份頁</a>。</p></details>`;
+    h = `<details class="more"><summary>從舊站移入看屋清單</summary>
+      <p>請使用原本的裝置和瀏覽器，選擇曾用的網站。確認後會自動合併看屋物件，保留新站已有的資料。</p>
+      <div class="row"><a class="btn primary" href="/old-watch">從舊站移轉</a><a class="btn" href="https://tw-homeatlas.pages.dev/watch-transfer">從暫用站移轉</a></div>
+      <p>無法自動移轉時，可到<a href="/old-backup" target="_blank" rel="noopener noreferrer">舊站備份頁</a>或<a href="https://tw-homeatlas.pages.dev/?backup=1" target="_blank" rel="noopener noreferrer">暫用站備份頁</a>匯出完整備份，再回來按「匯入」。完整備份也會匯入預算等設定。</p></details>`;
   }
   h += areaSection() + `<div class="row"><button class="btn primary" data-act="watch-add">新增物件</button><button class="btn" data-act="watch-export">匯出備份</button><label class="btn">匯入<input type="file" id="watch-import" accept="application/json" hidden></label></div>`;
   h += `<p class="muted">看屋清單只存在這台裝置的瀏覽器裡，不會上傳。換手機或電腦時請用「匯出備份」（含追蹤的建案與預算、上班地點等設定），再到新裝置「匯入」。</p>`;

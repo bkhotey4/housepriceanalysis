@@ -1,5 +1,7 @@
 """只在部署產物填入 Web Analytics 公開站點代號，無須 Cloudflare 帳號金鑰。"""
 import argparse
+import base64
+import hashlib
 import json
 import os
 import re
@@ -44,7 +46,7 @@ def prepare_atlas(site: Path, token: str) -> None:
         raise ValueError("請使用建置產物副本")
     configure(site, token, ATLAS_HOST)
     # 兩個 Cloudflare 專案共用發布分支，只有暫用網址需要跳轉。
-    for name in ("index.html", "trend.html"):
+    for name in ("index.html", "trend.html", "watch-transfer.html"):
         page = site / name
         html = page.read_text(encoding="utf-8")
         marker = f'data-legacy="{GITHUB_HOME}"'
@@ -65,9 +67,19 @@ def prepare_atlas(site: Path, token: str) -> None:
     if html.count(ISSUES) != 1:
         raise ValueError("找不到問題回報連結")
     page.write_text(html.replace(ISSUES, "/report-issue"), encoding="utf-8")
-    # 只有訪客主動點擊問題回報或舊站備份時才離站。
+    # 接收頁只比對兩個來源的完整指紋，公開頁面不嵌入個人帳號名稱。
+    origins = (f"https://{GITHUB_HOST}", TEMP_HOME.rstrip("/"))
+    allow = " ".join(base64.b64encode(hashlib.sha256(x.encode()).digest()).decode() for x in origins)
+    receiver = site / "watch-transfer.html"
+    template = receiver.read_text(encoding="utf-8")
+    marker = 'name="watch-origins" content=""'
+    if template.count(marker) != 1:
+        raise ValueError("找不到看屋移轉來源設定")
+    receiver.write_text(template.replace(marker, f'name="watch-origins" content="{allow}"'), encoding="utf-8")
+    # 只有訪客主動點擊問題回報或舊站清單入口時才離站。
     (site / "_redirects").write_text(
-        f"/report-issue {ISSUES} 302\n/old-backup {GITHUB_HOME}?backup=1 302\n", encoding="utf-8")
+        f"/report-issue {ISSUES} 302\n/old-backup {GITHUB_HOME}?backup=1 302\n"
+        f"/old-watch {GITHUB_HOME}watch-transfer.html 302\n", encoding="utf-8")
     (site / "404.html").write_text('<!doctype html><meta charset="utf-8"><title>找不到頁面</title><a href="/">返回台灣房價地圖</a>', encoding="utf-8")
     for path in site.rglob("*"):
         if path.is_file() and path.suffix in {".js", ".json", ".html", ".css", ".webmanifest"}:

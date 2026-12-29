@@ -20,7 +20,7 @@ TOKEN = "0123456789abcdef" * 2
 
 
 def entries(path):
-    for name in ("index.html", "trend.html"):
+    for name in ("index.html", "trend.html", "watch-transfer.html"):
         shutil.copyfile(WEB / name, path / name)
 
 
@@ -46,6 +46,7 @@ class AnalyticsBuildTest(unittest.TestCase):
             self.assertEqual(json.loads((path / "data/status.json").read_text(encoding="utf-8")), {"ok": True})
             self.assertIn("issues/new 302", (path / "_redirects").read_text(encoding="utf-8"))
             self.assertIn(f"/old-backup {GITHUB_HOME}?backup=1 302", (path / "_redirects").read_text(encoding="utf-8"))
+            self.assertIn(f"/old-watch {GITHUB_HOME}watch-transfer.html 302", (path / "_redirects").read_text(encoding="utf-8"))
 
     def test_no_key_or_bad_key(self):
         with tempfile.TemporaryDirectory() as temp:
