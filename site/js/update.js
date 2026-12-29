@@ -1,0 +1,61 @@
+// 兩個入口都在載入資料前開始檢查。未經部署的本機預覽不註冊離線快取。
+(() => {
+  const pageVersion = document.currentScript.dataset.release;
+  if (!pageVersion || !("serviceWorker" in navigator)) return;
+
+  const sw = navigator.serviceWorker;
+  const entry = location.href; // 首頁載入後會把 find=1 等一次性參數從網址移除。
+  const guard = "house-update:" + location.pathname;
+  let busy = false, reloading = false;
+
+  // 不強制重載已開始操作的頁面。下次開啟時就會直接使用已安裝的新版。
+  for (const event of ["pointerdown", "keydown", "input", "change", "wheel", "touchstart"]) {
+    window.addEventListener(event, () => { busy = true; }, { capture: true, passive: true, once: true });
+  }
+
+  function askVersion() {
+    sw.controller?.postMessage({ type: "HOUSE_GET_VERSION" });
+  }
+  sw.addEventListener("message", event => {
+    if (event.source !== sw.controller || event.data?.type !== "HOUSE_VERSION") return;
+    const version = event.data.version;
+    if (!version || reloading || busy || document.hidden) return;
+    if (version === pageVersion) {
+      try { sessionStorage.removeItem(guard); } catch { /* 隱私模式 */ }
+      return;
+    }
+    // 同一版最多自動重載一次，避免 CDN 尚未同步時反覆刷新。
+    try {
+      if (sessionStorage.getItem(guard) === version) return;
+      sessionStorage.setItem(guard, version);
+    } catch {
+      if (history.state?.houseReload === version) return;
+      history.replaceState({ ...history.state, houseReload: version }, "");
+    }
+    reloading = true;
+    if (location.href !== entry) history.replaceState(history.state, "", entry);
+    location.reload();
+  });
+  // 既要接住背景安裝完成，也要涵蓋新 worker 在頁面程式執行前就接管的情況。
+  sw.addEventListener("controllerchange", askVersion);
+  askVersion();
+
+  let checking = false;
+  async function check() {
+    if (checking || reloading || document.hidden) return;
+    checking = true;
+    try {
+      const reg = await sw.register("sw.js", { updateViaCache: "none" });
+      if (reg.active && !reg.installing && !reg.waiting) await reg.update();
+    } catch { /* 斷線或更新失敗時，繼續用已安裝的完整版本。 */ }
+    finally { checking = false; }
+  }
+  check();
+  window.addEventListener("online", check);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) { askVersion(); check(); }
+  });
+  window.addEventListener("pageshow", event => {
+    if (event.persisted) { askVersion(); check(); }
+  });
+})();
