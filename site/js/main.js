@@ -188,7 +188,7 @@ export function toast(msg, ms = 4200, action = null) {
 
 // ------------------------------------------------------------------ 錯誤紀錄（存在這台裝置；「設定與圖層 → 問題回報」可以一鍵到 GitHub 回報）
 // 記在手機上，並匿名送到維護者的 Google 表單（可在設定關閉）；也可以按一下帶著內容開 GitHub Issue（需要登入 GitHub）
-const ERR_KEY = "dth_errors", APP_VER = "16140b2-202612292217";
+const ERR_KEY = "dth_errors", APP_VER = "16140b2-202612292226";
 function loadErrors() { try { return JSON.parse(localStorage.getItem(ERR_KEY) || "[]"); } catch { return []; } }
 export function logError(where, err, quiet = false) {
   const e = { t: new Date().toLocaleString("sv-SE").slice(0, 19), where, msg: String((err && err.message) || err || "").slice(0, 300),
