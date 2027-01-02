@@ -1,7 +1,10 @@
 {
-"through": "20261228",
-"last_ok": "20261228",
-"missing": [],
+"through": "20270101",
+"last_ok": "20261230",
+"missing": [
+"20261231",
+"20270101"
+],
 "pending": [
 {
 "date": 20261209,
@@ -27,6 +30,608 @@
 "unit_url": "/index/unit/",
 "url": "/index/case//115BZ058/20261209/DTG-1-70017875",
 "source_url": "https://web.pcc.gov.tw/prkms/tender/common/noticeDate/redirectPublic?ds=20261209&fn=DTG-1-70017875.xml"
+},
+{
+"date": 20261229,
+"filename": "TIQ-1-71208739",
+"brief": {
+"type": "公開招標公告",
+"title": "三軍總醫院北投分院門診中心新建工程",
+"category": "工程類5129-其他用途建築工程",
+"companies": {
+"ids": [],
+"names": [],
+"id_key": {},
+"name_key": {}
+}
+},
+"job_number": "115NP026189691001200",
+"dept_name": "國防部國防採購室",
+"award_amount": null,
+"budget_amount": 418983297,
+"unit_id": "3.5",
+"unit_name": "國防部",
+"unit_api_url": "https://pcc-api.openfun.app/api/listbyunit?unit_id=3.5",
+"tender_api_url": "https://pcc-api.openfun.app/api/tender?unit_id=3.5&job_number=115NP026189691001200",
+"unit_url": "/index/unit/3.5",
+"url": "/index/case/3.5/115NP026189691001200/20261229/TIQ-1-71208739",
+"source_url": "https://web.pcc.gov.tw/tps/QueryTender/query/searchTenderDetail?pkPmsMain=NzE0NDAzNjk"
+},
+{
+"date": 20261229,
+"filename": "TIQ-1-71209414",
+"brief": {
+"type": "公開招標公告",
+"title": "臺北市大安區金華特四基地行政大樓新建工程",
+"category": "工程類5129-其他用途建築工程",
+"companies": {
+"ids": [],
+"names": [],
+"id_key": {},
+"name_key": {}
+}
+},
+"job_number": "1150806C0146",
+"dept_name": "聯合採購發包中心",
+"award_amount": null,
+"budget_amount": 1203261800,
+"unit_id": "3.79.11",
+"unit_name": "臺北市政府工務局",
+"unit_api_url": "https://pcc-api.openfun.app/api/listbyunit?unit_id=3.79.11",
+"tender_api_url": "https://pcc-api.openfun.app/api/tender?unit_id=3.79.11&job_number=1150806C0146",
+"unit_url": "/index/unit/3.79.11",
+"url": "/index/case/3.79.11/1150806C0146/20261229/TIQ-1-71209414",
+"source_url": "https://web.pcc.gov.tw/tps/QueryTender/query/searchTenderDetail?pkPmsMain=NzE0NDE0ODA"
+},
+{
+"date": 20261229,
+"filename": "TIQ-3-71209121",
+"brief": {
+"type": "經公開評選或公開徵求之限制性招標公告",
+"title": "國立臺東大學棒球場興建開發環境影響評估變更作業委託技術服務",
+"category": "勞務類8672-工程服務",
+"companies": {
+"ids": [],
+"names": [],
+"id_key": {},
+"name_key": {}
+}
+},
+"job_number": "115TU-DL03",
+"dept_name": "國立臺東大學",
+"award_amount": null,
+"budget_amount": 1134000,
+"unit_id": "3.92.37",
+"unit_name": "國立臺東大學",
+"unit_api_url": "https://pcc-api.openfun.app/api/listbyunit?unit_id=3.92.37",
+"tender_api_url": "https://pcc-api.openfun.app/api/tender?unit_id=3.92.37&job_number=115TU-DL03",
+"unit_url": "/index/unit/3.92.37",
+"url": "/index/case/3.92.37/115TU-DL03/20261229/TIQ-3-71209121",
+"source_url": "https://web.pcc.gov.tw/tps/QueryTender/query/searchTenderDetail?pkPmsMain=NzE0NDEwNDE"
+},
+{
+"date": 20261229,
+"filename": "BDM-1-71382758",
+"brief": {
+"type": "決標公告",
+"title": "水仙公園整體營造規劃設計案",
+"companies": {
+"ids": [
+"12675697",
+"94077570",
+"83687293",
+"86851459",
+"86486755"
+],
+"names": [
+"禾拓規劃設計顧問有限公司",
+"達博思工程顧問有限公司",
+"晨星工程技術顧問有限公司",
+"怡興工程顧問有限公司",
+"中冶環境造形顧問有限公司"
+],
+"id_key": {
+"12675697": [
+"投標廠商:投標廠商1:廠商代碼"
+],
+"83687293": [
+"投標廠商:投標廠商3:廠商代碼"
+],
+"86486755": [
+"投標廠商:投標廠商5:廠商代碼"
+],
+"86851459": [
+"投標廠商:投標廠商4:廠商代碼"
+],
+"94077570": [
+"投標廠商:投標廠商2:廠商代碼"
+]
+},
+"name_key": {
+"怡興工程顧問有限公司": [
+"投標廠商:投標廠商4:廠商名稱",
+"決標品項:第1品項:未得標廠商3:未得標廠商"
+],
+"達博思工程顧問有限公司": [
+"投標廠商:投標廠商2:廠商名稱",
+"決標品項:第1品項:未得標廠商1:未得標廠商"
+],
+"中冶環境造形顧問有限公司": [
+"投標廠商:投標廠商5:廠商名稱",
+"決標品項:第1品項:未得標廠商4:未得標廠商"
+],
+"晨星工程技術顧問有限公司": [
+"投標廠商:投標廠商3:廠商名稱",
+"決標品項:第1品項:未得標廠商2:未得標廠商"
+],
+"禾拓規劃設計顧問有限公司": [
+"投標廠商:投標廠商1:廠商名稱",
+"決標品項:第1品項:得標廠商1:得標廠商"
+]
+}
+}
+},
+"job_number": "116006",
+"dept_name": "新北市八里區公所",
+"award_amount": 2250000,
+"budget_amount": 2250000,
+"unit_id": "3.82.69",
+"unit_name": "新北市八里區公所",
+"unit_api_url": "https://pcc-api.openfun.app/api/listbyunit?unit_id=3.82.69",
+"tender_api_url": "https://pcc-api.openfun.app/api/tender?unit_id=3.82.69&job_number=116006",
+"unit_url": "/index/unit/3.82.69",
+"url": "/index/case/3.82.69/116006/20261229/BDM-1-71382758",
+"source_url": "https://web.pcc.gov.tw/prkms/tender/common/noticeDate/redirectPublic?ds=20261229&fn=BDM-1-71382758.xml"
+},
+{
+"date": 20261229,
+"filename": "BDM-1-71382900",
+"brief": {
+"type": "決標公告",
+"title": "平行排水（上游段）治理工程（含橋梁改建）委託設計技術服務第1次後續擴充",
+"companies": {
+"ids": [
+"16928716"
+],
+"names": [
+"泊森總合環境設計股份有限公司"
+],
+"id_key": {
+"16928716": [
+"投標廠商:投標廠商1:廠商代碼"
+]
+},
+"name_key": {
+"泊森總合環境設計股份有限公司": [
+"投標廠商:投標廠商1:廠商名稱",
+"決標品項:第1品項:得標廠商1:得標廠商"
+]
+}
+}
+},
+"job_number": "WRSL113049-1",
+"dept_name": "水利資源處",
+"award_amount": 3023592,
+"budget_amount": 3023592,
+"unit_id": "3.76.42",
+"unit_name": "宜蘭縣政府",
+"unit_api_url": "https://pcc-api.openfun.app/api/listbyunit?unit_id=3.76.42",
+"tender_api_url": "https://pcc-api.openfun.app/api/tender?unit_id=3.76.42&job_number=WRSL113049-1",
+"unit_url": "/index/unit/3.76.42",
+"url": "/index/case/3.76.42/WRSL113049-1/20261229/BDM-1-71382900",
+"source_url": "https://web.pcc.gov.tw/prkms/tender/common/noticeDate/redirectPublic?ds=20261229&fn=BDM-1-71382900.xml"
+},
+{
+"date": 20261229,
+"filename": "BDM-1-71383410",
+"brief": {
+"type": "決標公告",
+"title": "臺南市傳統藝術中心第二期工程規劃設計",
+"companies": {
+"ids": [
+"D1217*****"
+],
+"names": [
+"樸木聯合建築師事務所"
+],
+"id_key": {
+"D1217*****": [
+"投標廠商:投標廠商1:廠商代碼"
+]
+},
+"name_key": {
+"樸木聯合建築師事務所": [
+"投標廠商:投標廠商1:廠商名稱",
+"決標品項:第1品項:得標廠商1:得標廠商"
+]
+}
+}
+},
+"job_number": "115TMACH136S",
+"dept_name": "無形文化資產組",
+"award_amount": 4600000,
+"budget_amount": 4750000,
+"unit_id": "3.95.33.5",
+"unit_name": "臺南市文化資產管理處",
+"unit_api_url": "https://pcc-api.openfun.app/api/listbyunit?unit_id=3.95.33.5",
+"tender_api_url": "https://pcc-api.openfun.app/api/tender?unit_id=3.95.33.5&job_number=115TMACH136S",
+"unit_url": "/index/unit/3.95.33.5",
+"url": "/index/case/3.95.33.5/115TMACH136S/20261229/BDM-1-71383410",
+"source_url": "https://web.pcc.gov.tw/prkms/tender/common/noticeDate/redirectPublic?ds=20261229&fn=BDM-1-71383410.xml"
+},
+{
+"date": 20261229,
+"filename": "BDM-1-71383448",
+"brief": {
+"type": "決標公告",
+"title": "國道1號新營交流道新增太子路匝道可行性評估",
+"companies": {
+"ids": [
+"54181458"
+],
+"names": [
+"美聯華工程顧問股份有限公司"
+],
+"id_key": {
+"54181458": [
+"投標廠商:投標廠商1:廠商代碼"
+]
+},
+"name_key": {
+"美聯華工程顧問股份有限公司": [
+"投標廠商:投標廠商1:廠商名稱",
+"決標品項:第1品項:得標廠商1:得標廠商"
+]
+}
+}
+},
+"job_number": "1150344",
+"dept_name": "綜合規劃科",
+"award_amount": 3470000,
+"budget_amount": 3500000,
+"unit_id": "3.95.29",
+"unit_name": "臺南市政府交通局",
+"unit_api_url": "https://pcc-api.openfun.app/api/listbyunit?unit_id=3.95.29",
+"tender_api_url": "https://pcc-api.openfun.app/api/tender?unit_id=3.95.29&job_number=1150344",
+"unit_url": "/index/unit/3.95.29",
+"url": "/index/case/3.95.29/1150344/20261229/BDM-1-71383448",
+"source_url": "https://web.pcc.gov.tw/prkms/tender/common/noticeDate/redirectPublic?ds=20261229&fn=BDM-1-71383448.xml"
+},
+{
+"date": 20261229,
+"filename": "BDM-1-71384528",
+"brief": {
+"type": "決標公告",
+"title": "臺灣桃園國際機場第三航廈動植物檢疫辦公室裝修統包工程",
+"companies": {
+"ids": [
+"A2209*****"
+],
+"names": [
+"張育馨建築師事務所"
+],
+"id_key": {
+"A2209*****": [
+"投標廠商:投標廠商1:廠商代碼"
+]
+},
+"name_key": {
+"張育馨建築師事務所": [
+"投標廠商:投標廠商1:廠商名稱",
+"決標品項:第1品項:得標廠商1:得標廠商"
+]
+}
+}
+},
+"job_number": "ty115027",
+"dept_name": "農業部動植物防疫檢疫署桃園分署",
+"award_amount": 4922750,
+"budget_amount": 5050000,
+"unit_id": "A.19.3.2",
+"unit_name": "農業部動植物防疫檢疫署桃園分署",
+"unit_api_url": "https://pcc-api.openfun.app/api/listbyunit?unit_id=A.19.3.2",
+"tender_api_url": "https://pcc-api.openfun.app/api/tender?unit_id=A.19.3.2&job_number=ty115027",
+"unit_url": "/index/unit/A.19.3.2",
+"url": "/index/case/A.19.3.2/ty115027/20261229/BDM-1-71384528",
+"source_url": "https://web.pcc.gov.tw/prkms/tender/common/noticeDate/redirectPublic?ds=20261229&fn=BDM-1-71384528.xml"
+},
+{
+"date": 20261229,
+"filename": "DTG-1-70018249",
+"brief": {
+"type": "招標文件公開閱覽公告資料公告",
+"title": "臺北港南碼頭區永久管制站暨附屬設施新建工程",
+"companies": {
+"ids": [],
+"names": [],
+"id_key": {},
+"name_key": {}
+}
+},
+"job_number": "A1E260401",
+"dept_name": null,
+"award_amount": null,
+"budget_amount": 99254291,
+"unit_id": "3.15.86.1",
+"unit_name": "臺灣港務股份有限公司基隆港務分公司",
+"unit_api_url": "https://pcc-api.openfun.app/api/listbyunit?unit_id=3.15.86.1",
+"tender_api_url": "https://pcc-api.openfun.app/api/tender?unit_id=3.15.86.1&job_number=A1E260401",
+"unit_url": "/index/unit/3.15.86.1",
+"url": "/index/case/3.15.86.1/A1E260401/20261229/DTG-1-70018249",
+"source_url": "https://web.pcc.gov.tw/prkms/tender/common/noticeDate/redirectPublic?ds=20261229&fn=DTG-1-70018249.xml"
+},
+{
+"date": 20261229,
+"filename": "DTG-1-70018250",
+"brief": {
+"type": "招標文件公開閱覽公告資料公告",
+"title": "臺南市麻豆交流道旁溝渠改建及分流箱涵新建工程",
+"companies": {
+"ids": [],
+"names": [],
+"id_key": {},
+"name_key": {}
+}
+},
+"job_number": "wat115178",
+"dept_name": null,
+"award_amount": null,
+"budget_amount": 52570000,
+"unit_id": "3.95.25",
+"unit_name": "臺南市政府水利局",
+"unit_api_url": "https://pcc-api.openfun.app/api/listbyunit?unit_id=3.95.25",
+"tender_api_url": "https://pcc-api.openfun.app/api/tender?unit_id=3.95.25&job_number=wat115178",
+"unit_url": "/index/unit/3.95.25",
+"url": "/index/case/3.95.25/wat115178/20261229/DTG-1-70018250",
+"source_url": "https://web.pcc.gov.tw/prkms/tender/common/noticeDate/redirectPublic?ds=20261229&fn=DTG-1-70018250.xml"
+},
+{
+"date": 20261230,
+"filename": "TIQ-1-71209986",
+"brief": {
+"type": "公開招標公告",
+"title": "草港國小懷恩亭新建工程",
+"category": "工程類5127-教育用建築工程",
+"companies": {
+"ids": [],
+"names": [],
+"id_key": {},
+"name_key": {}
+}
+},
+"job_number": "1151101E",
+"dept_name": "彰化縣鹿港鎮草港國民小學",
+"award_amount": null,
+"budget_amount": 3790881,
+"unit_id": "3.76.47.97.18",
+"unit_name": "彰化縣鹿港鎮草港國民小學",
+"unit_api_url": "https://pcc-api.openfun.app/api/listbyunit?unit_id=3.76.47.97.18",
+"tender_api_url": "https://pcc-api.openfun.app/api/tender?unit_id=3.76.47.97.18&job_number=1151101E",
+"unit_url": "/index/unit/3.76.47.97.18",
+"url": "/index/case/3.76.47.97.18/1151101E/20261230/TIQ-1-71209986",
+"source_url": "https://web.pcc.gov.tw/tps/QueryTender/query/searchTenderDetail?pkPmsMain=NzE0NDIzNjc"
+},
+{
+"date": 20261230,
+"filename": "TIQ-1-71210069",
+"brief": {
+"type": "公開招標公告",
+"title": "彰化縣立鹿港國民中學地下貯留設施新建工程",
+"category": "工程類5133-水道、海港、水壩及其他水利工程",
+"companies": {
+"ids": [],
+"names": [],
+"id_key": {},
+"name_key": {}
+}
+},
+"job_number": "115-173-234-131",
+"dept_name": "水利資源處",
+"award_amount": null,
+"budget_amount": 87794733,
+"unit_id": "3.76.47",
+"unit_name": "彰化縣政府",
+"unit_api_url": "https://pcc-api.openfun.app/api/listbyunit?unit_id=3.76.47",
+"tender_api_url": "https://pcc-api.openfun.app/api/tender?unit_id=3.76.47&job_number=115-173-234-131",
+"unit_url": "/index/unit/3.76.47",
+"url": "/index/case/3.76.47/115-173-234-131/20261230/TIQ-1-71210069",
+"source_url": "https://web.pcc.gov.tw/tps/QueryTender/query/searchTenderDetail?pkPmsMain=NzE0NDI0ODA"
+},
+{
+"date": 20261230,
+"filename": "TIQ-1-71210270",
+"brief": {
+"type": "公開招標公告",
+"title": "臺北市萬華區華江社會住宅統包工程",
+"category": "工程類5121-單雙棟式住宅建築工程",
+"companies": {
+"ids": [],
+"names": [],
+"id_key": {},
+"name_key": {}
+}
+},
+"job_number": "1150708C0090",
+"dept_name": "聯合採購發包中心",
+"award_amount": null,
+"budget_amount": 2366900000,
+"unit_id": "3.79.11",
+"unit_name": "臺北市政府工務局",
+"unit_api_url": "https://pcc-api.openfun.app/api/listbyunit?unit_id=3.79.11",
+"tender_api_url": "https://pcc-api.openfun.app/api/tender?unit_id=3.79.11&job_number=1150708C0090",
+"unit_url": "/index/unit/3.79.11",
+"url": "/index/case/3.79.11/1150708C0090/20261230/TIQ-1-71210270",
+"source_url": "https://web.pcc.gov.tw/tps/QueryTender/query/searchTenderDetail?pkPmsMain=NzE0NDI3NjE"
+},
+{
+"date": 20261230,
+"filename": "BDM-1-71385260",
+"brief": {
+"type": "決標公告",
+"title": "116及117年度南部科學園區投資招商服務委辦案",
+"companies": {
+"ids": [
+"02750963"
+],
+"names": [
+"財團法人工業技術研究院"
+],
+"id_key": {
+"02750963": [
+"投標廠商:投標廠商1:廠商代碼"
+]
+},
+"name_key": {
+"財團法人工業技術研究院": [
+"投標廠商:投標廠商1:廠商名稱",
+"決標品項:第1品項:得標廠商1:得標廠商"
+]
+}
+}
+},
+"job_number": "115600D01782",
+"dept_name": "規格:投資組;程序:秘書室",
+"award_amount": 27500000,
+"budget_amount": 27500000,
+"unit_id": "A.42.3",
+"unit_name": "國家科學及技術委員會南部科學園區管理局",
+"unit_api_url": "https://pcc-api.openfun.app/api/listbyunit?unit_id=A.42.3",
+"tender_api_url": "https://pcc-api.openfun.app/api/tender?unit_id=A.42.3&job_number=115600D01782",
+"unit_url": "/index/unit/A.42.3",
+"url": "/index/case/A.42.3/115600D01782/20261230/BDM-1-71385260",
+"source_url": "https://web.pcc.gov.tw/prkms/tender/common/noticeDate/redirectPublic?ds=20261230&fn=BDM-1-71385260.xml"
+},
+{
+"date": 20261230,
+"filename": "BDM-1-71385545",
+"brief": {
+"type": "決標公告",
+"title": "115年度光復鄉道路基礎建設工程",
+"companies": {
+"ids": [
+"37734693"
+],
+"names": [
+"大夫土木包工業"
+],
+"id_key": {
+"37734693": [
+"投標廠商:投標廠商1:廠商代碼"
+]
+},
+"name_key": {
+"大夫土木包工業": [
+"投標廠商:投標廠商1:廠商名稱",
+"決標品項:第1品項:得標廠商1:得標廠商"
+]
+}
+}
+},
+"job_number": "1151130-K03",
+"dept_name": "花蓮縣光復鄉公所",
+"award_amount": 2764055,
+"budget_amount": 3275000,
+"unit_id": "3.76.55.57",
+"unit_name": "花蓮縣光復鄉公所",
+"unit_api_url": "https://pcc-api.openfun.app/api/listbyunit?unit_id=3.76.55.57",
+"tender_api_url": "https://pcc-api.openfun.app/api/tender?unit_id=3.76.55.57&job_number=1151130-K03",
+"unit_url": "/index/unit/3.76.55.57",
+"url": "/index/case/3.76.55.57/1151130-K03/20261230/BDM-1-71385545",
+"source_url": "https://web.pcc.gov.tw/prkms/tender/common/noticeDate/redirectPublic?ds=20261230&fn=BDM-1-71385545.xml"
+},
+{
+"date": 20261230,
+"filename": "BDM-1-71386805",
+"brief": {
+"type": "決標公告",
+"title": "卓蘭鎮特色公園興建工程",
+"companies": {
+"ids": [
+"84206786",
+"80251627",
+"54519516"
+],
+"names": [
+"沅通營造有限公司",
+"迦樂營造股份有限公司",
+"天乙營造有限公司"
+],
+"id_key": {
+"54519516": [
+"投標廠商:投標廠商3:廠商代碼"
+],
+"80251627": [
+"投標廠商:投標廠商2:廠商代碼"
+],
+"84206786": [
+"投標廠商:投標廠商1:廠商代碼"
+]
+},
+"name_key": {
+"天乙營造有限公司": [
+"投標廠商:投標廠商3:廠商名稱",
+"決標品項:第1品項:未得標廠商2:未得標廠商"
+],
+"沅通營造有限公司": [
+"投標廠商:投標廠商1:廠商名稱",
+"決標品項:第1品項:得標廠商1:得標廠商"
+],
+"迦樂營造股份有限公司": [
+"投標廠商:投標廠商2:廠商名稱",
+"決標品項:第1品項:未得標廠商1:未得標廠商"
+]
+}
+}
+},
+"job_number": "115123a",
+"dept_name": "水利處城鄉發展科",
+"award_amount": 40300000,
+"budget_amount": 42834621,
+"unit_id": "3.76.45",
+"unit_name": "苗栗縣政府",
+"unit_api_url": "https://pcc-api.openfun.app/api/listbyunit?unit_id=3.76.45",
+"tender_api_url": "https://pcc-api.openfun.app/api/tender?unit_id=3.76.45&job_number=115123a",
+"unit_url": "/index/unit/3.76.45",
+"url": "/index/case/3.76.45/115123a/20261230/BDM-1-71386805",
+"source_url": "https://web.pcc.gov.tw/prkms/tender/common/noticeDate/redirectPublic?ds=20261230&fn=BDM-1-71386805.xml"
+},
+{
+"date": 20261230,
+"filename": "BDM-1-71387203",
+"brief": {
+"type": "決標公告",
+"title": "永康區八德街12M計畫道路開闢工程",
+"companies": {
+"ids": [
+"95492217"
+],
+"names": [
+"耀億營造有限公司"
+],
+"id_key": {
+"95492217": [
+"投標廠商:投標廠商1:廠商代碼"
+]
+},
+"name_key": {
+"耀億營造有限公司": [
+"投標廠商:投標廠商1:廠商名稱",
+"決標品項:第1品項:得標廠商1:得標廠商"
+]
+}
+}
+},
+"job_number": "111510032",
+"dept_name": "新建工程科二股",
+"award_amount": 5770000,
+"budget_amount": 6798500,
+"unit_id": "3.95.11",
+"unit_name": "臺南市政府工務局",
+"unit_api_url": "https://pcc-api.openfun.app/api/listbyunit?unit_id=3.95.11",
+"tender_api_url": "https://pcc-api.openfun.app/api/tender?unit_id=3.95.11&job_number=111510032",
+"unit_url": "/index/unit/3.95.11",
+"url": "/index/case/3.95.11/111510032/20261230/BDM-1-71387203",
+"source_url": "https://web.pcc.gov.tw/prkms/tender/common/noticeDate/redirectPublic?ds=20261230&fn=BDM-1-71387203.xml"
 }
 ],
 "items": [

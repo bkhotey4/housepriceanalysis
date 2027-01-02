@@ -1,21 +1,21 @@
-# 資料更新紀錄 2026-12-29 23:39
+# 資料更新紀錄 2027-01-02 16:00
 
-- 觸發：push　commit：5ae815c
+- 觸發：schedule　commit：d5450ae
 - 結果：全部成功
-- 執行紀錄：https://github.com/bkhotey4/housepriceanalysis/actions/runs/52553731584
-- 資料：{"mode": "全台版", "as_of": "2026-12-29", "complete_through": "2026-09", "tx_count": 670748, "counties_with_data": 22, "road_districts": 368, "town_districts": 368, "missing": [], "counts": {"A": 18100, "F": 37247, "C": 3256, "H": 27453, "O": 3687, "J": 5453, "G": 4904, "K": 3996, "B": 25089, "N": 4899, "M": 2024, "P": 3203, "I": 2160, "Q": 2091, "D": 14596, "E": 22277, "T": 4213, "U": 1969, "V": 1041, "X": 223, "W": 506, "Z": 6}, "addresses_checked": "2026-12-28", "lodging": {"date": "2026-12-28", "counts": {"G": 1726, "Z": 114}}, "addresses_backup": [], "addresses_updated": [], "addresses_retained": []}
+- 執行紀錄：https://github.com/bkhotey4/housepriceanalysis/actions/runs/53267947119
+- 資料：{"mode": "全台版", "as_of": "2027-01-02", "complete_through": "2026-09", "tx_count": 558904, "counties_with_data": 22, "road_districts": 368, "town_districts": 368, "missing": [], "counts": {"A": 18947, "F": 38063, "C": 3324, "H": 27916, "O": 3780, "J": 5586, "G": 4680, "K": 3874, "B": 25454, "N": 4987, "M": 2057, "P": 3073, "I": 2211, "Q": 2016, "D": 14078, "E": 21407, "T": 4337, "U": 2018, "V": 1065, "X": 228, "W": 519, "Z": 6}, "addresses_checked": "2026-12-28", "lodging": {"date": "2026-12-28", "counts": {"G": 1726, "Z": 114}}, "addresses_backup": [], "addresses_updated": [], "addresses_retained": []}
 
 | 步驟 | 結果 | 秒 |
 |---|---|---|
 | 全台鄉鎮市區清單 | 成功 | 0 |
-| 台南捷運官方進度與公告 | 成功 | 2 |
+| 台南捷運官方進度與公告 | 成功 | 6 |
 | 情資、捷運、地標 | 成功 | 1 |
-| 全台實價登錄 | 成功 | 129 |
-| 長期房價走勢（近 5 年） | 成功 | 1 |
+| 全台實價登錄 | 成功 | 154 |
+| 長期房價走勢（近 5 年） | 成功 | 3 |
 | 預售屋建案報備 | 成功 | 2 |
-| 建照與建商案件進度 | 成功 | 19 |
-| 各區生活機能（稅籍登記） | 成功 | 97 |
-| 規劃中的公共建設（採購公告） | 成功 | 0 |
+| 建照與建商案件進度 | 成功 | 18 |
+| 各區生活機能（稅籍登記） | 成功 | 130 |
+| 規劃中的公共建設（採購公告） | 成功 | 557 |
 | 人口成長與年齡結構 | 成功 | 0 |
 | 捷運與高鐵路線 | 成功 | 0 |
 | 各區道路位置（逐步補抓） | 成功 | 1 |
