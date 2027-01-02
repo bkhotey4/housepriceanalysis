@@ -4,8 +4,8 @@
     python tools/build_plans.py --days 30      # 只重抓最近 30 天
 
 整理結果存在 data/tw/plans.json（存回專案，下次接著抓）：
-    {"through": 已看過的最後一天 YYYYMMDD, "missing": [抓不到、下次再試的平日], "pending": [細節還沒抓到的], "items": [...]}
-網頁用：web/data/tw/<代碼>/plans.json {"built", "through", "items"}（格式見 core/plans.py 的 item_from）
+    {"through": 最後嘗試讀取日 YYYYMMDD, "last_ok": 最後成功讀取日, "missing": [抓不到、下次再試的平日], "pending": [細節還沒抓到的], "items": [...]}
+網頁用：web/data/tw/<代碼>/plans.json {"built", "through", "last_ok", "missing", "items"}（格式見 core/plans.py 的 item_from）
 """
 import argparse
 import datetime
@@ -135,7 +135,8 @@ def write_web(state, today):
             it["district"] = taiwan.web_name(it["county"], it["district"], names)
         by.setdefault(it["county"], []).append(it)
     for c in taiwan.COUNTIES:
-        out = {"built": today.isoformat(), "through": state.get("through"), "source": "政府電子採購網公告（開放資料鏡像 pcc-api.openfun.app）",
+        out = {"built": today.isoformat(), "through": state.get("through"),
+               "last_ok": state.get("last_ok"), "missing": state.get("missing", []), "source": "政府電子採購網公告（開放資料鏡像 pcc-api.openfun.app）",
                "items": by.get(c["code"], [])}
         path = os.path.join(WEB_TW, c["code"], "plans.json")
         os.makedirs(os.path.dirname(path), exist_ok=True)
